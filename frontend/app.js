@@ -1665,7 +1665,14 @@
   }
   function previewHeaderActions(id, zoom = '', label = '在事件里编辑', nav = null) {
     const edit = link(readonly() ? '在事件里打开' : label, deskPath(id, zoom), 'button primary sheet-edit-btn');
-    edit.addEventListener('click', closeOverlay);
+    edit.addEventListener('click', () => {
+      if (isMobileView() && id && id !== 'inbox') {
+        mobileDeskEditing = true;
+        mobileInspOpen = false;
+        M?.pushLayer('desk-edit', () => { mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+      }
+      closeOverlay();
+    });
     let pager = null;
     if (nav && nav.total > 1) {
       const prevBtn = btn('‹ 上一个', () => nav.prev?.(), 'subtle bs-nav', nav.prevTitle ? '上一个：' + nav.prevTitle + ' · ← / 滚轮' : '已是第一个');
@@ -1706,7 +1713,15 @@
     const promptBar = compactA1 && visibleStory.length === 0 && !readonly()
       ? block('div', 'bs-a1-note',
           next('span', '', '仅记录了一句话，随时可补写「当时怎么想 / 后来怎么看」。'),
-          btn('补写感受 →', () => { closeSheet(true); go(deskPath(beat.id, beat.id)); }, 'subtle tiny'))
+          btn('补写感受 →', () => {
+            if (isMobileView()) {
+              mobileDeskEditing = true;
+              mobileInspOpen = false;
+              M?.pushLayer('desk-edit', () => { mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+            }
+            closeSheet(true);
+            go(deskPath(beat.id, beat.id));
+          }, 'subtle tiny'))
       : null;
     const textCol = block('div', 'bs-text' + (compactA1 ? ' is-a1' : ''),
       ...visibleStory.map(({label, value, index}) =>
@@ -1766,8 +1781,9 @@
     return accepted;
   }
   function captureFields(destination = null, floating = false) {
+    const mob = isMobileView();
     const area = field('想记下什么？', capture.text, draftText,
-      {area: true, rows: floating ? 3 : 4, placeholder: '一句话，或直接拖入 / Ctrl+V 粘贴照片…', disabled: readonly()});
+      {area: true, rows: floating ? 3 : 4, placeholder: mob ? '写一句话，或点下方选图记下此刻…' : '一句话，或直接拖入 / Ctrl+V 粘贴照片…', disabled: readonly()});
     const upload = fileInput(true, 'image/*');
     upload.hidden = true;
     upload.setAttribute('aria-label', '添加照片');
@@ -1818,8 +1834,8 @@
     const dropIcon = next('span', 'cd-icon', '↑');
     dropIcon.setAttribute('aria-hidden', 'true');
     drop.append(dropIcon, block('span', 'cd-copy',
-      next('strong', '', '点击选择、拖入照片，或 Ctrl+V 粘贴'),
-      next('span', '', '支持一次放入多张照片，自动带进收件箱')));
+      next('strong', '', mob ? '点击选择照片或拍照' : '点击选择、拖入照片，或 Ctrl+V 粘贴'),
+      next('span', '', mob ? '支持一次选多张照片，自动存进收件箱' : '支持一次放入多张照片，自动带进收件箱')));
     const submit = btn('记下', () => submitCapture(destination), 'primary');
     submit.disabled = readonly();
     const textarea = area.querySelector('textarea');
@@ -1827,7 +1843,7 @@
     textarea.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submit.click(); }
     });
-    const actions = block('div', 'actions', upload, floating && next('kbd', '', 'Ctrl+Enter'), submit);
+    const actions = block('div', 'actions', upload, floating && !mob && next('kbd', '', 'Ctrl+Enter'), submit);
     if (!floating) actions.append(btn('清空草稿', () => {
       if (busy || !confirm('清空这条尚未保存的草稿？')) return;
       draftText('');
@@ -2094,7 +2110,11 @@
         mobileDeskEditing = false;
         mobileOutlineEdit = false;
         mobileInspOpen = false;
-        if (val === 'inbox') selected = 'inbox';
+        if (val === 'inbox') {
+          selected = 'inbox';
+          go(deskPath('inbox', ''), {replace: true});
+          return;
+        }
         render(true);
       }));
     } else if (view === 'people' || view === 'starmap') {
@@ -2164,7 +2184,7 @@
       makeTab('事件', isEvents, icons?.events, () => {
         mobileDeskEditing = false;
         mobileInspOpen = false;
-        go(deskPath(mobileDeskTab === 'inbox' ? 'inbox' : selected, ''));
+        go(deskPath('inbox', ''));
       }, total),
       block('div', 'm-tab-plus-slot', plusBtn),
       makeTab('人物', isPeople, icons?.people, () => go('people')),
@@ -3630,24 +3650,79 @@
     const searchIcon = M?.svgIcon ? M.svgIcon([{tag: 'circle', cx: 11, cy: 11, r: 6.2}, {d: 'M15.6 15.6L20 20'}], 17) : next('span', '', '⌕');
     const search = block('label', 'm-pl-search', searchIcon, input);
     const empty = p('没有找到这位故人', 'm-pl-empty');
-    const cards = list.map(({p: person, count}) => {
+    const [yearStart, yearEnd] = archiveYears(d);
+    const fitTagRows = [];
+    const cards = list.map(({p: person, count, featured, linked}) => {
       const cat = person.categories[0] || '';
-      const card = link('', 'person/' + person.id, 'm-pp');
+      const card = link('', 'person/' + person.id, 'person-tile m-pp');
+      card.dataset.cat = cat;
+      card.dataset.pid = person.id;
       card.style.setProperty('--c', mobileCatColor(cat));
-      const face = avatar(person, 'm-pp-av');
-      face.setAttribute('aria-hidden', 'true');
-      if (!face.querySelector('img')) face.classList.add('init');
-      const desc = [person.role, person.view].map(x => (x || '').trim()).filter(Boolean)[0] || '还没写一句话角色';
+      const frame = portrait(person, 'pc-portrait m-pp-portrait', 'xl');
+      const tagsRow = next('div', 'm-pp-tags');
+      const catList = person.categories.filter(Boolean);
+      const tagEls = catList.map(c => {
+        const pill = next('span', 'm-pp-tag', c);
+        pill.style.setProperty('--c', mobileCatColor(c));
+        return pill;
+      });
+      const morePill = next('span', 'm-pp-tag-more');
+      morePill.hidden = true;
+      tagsRow.append(...tagEls, morePill);
+      if (catList.length > 0) {
+        fitTagRows.push(() => {
+          if (!tagsRow.isConnected || card.hidden) return;
+          const avail = tagsRow.clientWidth;
+          if (avail <= 0) return;
+          for (const el of tagEls) el.hidden = false;
+          morePill.hidden = true;
+          if (tagsRow.scrollWidth <= avail + 1) return;
+          const gap = 5;
+          let overflow = 0;
+          for (let i = tagEls.length - 1; i >= 1; i--) {
+            tagEls[i].hidden = true;
+            overflow++;
+            morePill.textContent = '+' + overflow;
+            morePill.hidden = false;
+            if (tagsRow.scrollWidth <= avail + 1) break;
+          }
+          if (tagsRow.scrollWidth > avail + 1 && tagEls.length > 1) {
+            morePill.style.marginLeft = '0';
+          }
+          void gap;
+        });
+      }
+      const desc = (person.role || '').trim() || (person.view || '').trim() || '还没写一句话角色';
+      const hasDesc = !!((person.role || '').trim() || (person.view || '').trim());
+      const years = [...new Set(linked.filter(beat => beat.date).map(beat => yearOf(beat.date)))];
+      const axis = block('span', 'pc-years',
+        block('span', 'pc-year-track', next('i', 'track'), ...years.map(year => {
+          const dot = next('i', 'dot');
+          dot.title = String(year);
+          const position = yearStart === yearEnd && year === yearEnd ? .5 : (year - yearStart) / Math.max(1, yearEnd - yearStart);
+          dot.style.left = clamp(position, 0, 1) * 100 + '%';
+          return dot;
+        })),
+        block('span', 'pc-year-labels num', next('span', '', yearStart), yearStart !== yearEnd && next('span', '', yearEnd)));
+      axis.title = '共同经历年份：' + (years.join('、') || '尚无已注明日期的瞬间');
+      axis.setAttribute('role', 'img');
+      axis.setAttribute('aria-label', axis.title);
       card.append(
-        block('div', 'm-pp-top', face, cat && next('em', 'm-pp-tag', person.categories.length > 1 ? cat + ' +' + (person.categories.length - 1) : cat)),
-        next('b', 'm-pp-n', person.name || '未命名'),
-        p(desc, 'm-pp-s'),
-        block('div', 'm-pp-foot', block('span', 'm-pp-c', next('i', 'num', String(count)), next('span', '', '个共同瞬间'))));
+        frame,
+        block('div', 'pc-body m-pp-body',
+          catList.length > 0 && tagsRow,
+          next('strong', 'pc-name m-pp-n', person.name || '未命名'),
+          p(desc, 'pc-role m-pp-s' + (hasDesc ? '' : ' empty')),
+          block('div', 'pc-stats m-pp-stats',
+            block('span', '', next('b', 'num', String(count)), '共同瞬间'),
+            block('span', '', next('b', 'num', String(featured)), '精选')),
+          axis));
       card.dataset.search = [person.name, person.role, person.view, ...person.categories].join(' ').toLowerCase();
       card.dataset.cats = JSON.stringify(person.categories);
       return card;
     });
     const grid = block('div', 'm-pl-grid', ...cards);
+    const runFitTags = () => { for (const fn of fitTagRows) fn(); };
     const apply = () => {
       const q = input.value.trim().toLowerCase();
       let shown = 0;
@@ -3657,6 +3732,7 @@
         if (ok) shown++;
       }
       empty.hidden = shown > 0;
+      requestAnimationFrame(runFitTags);
     };
     const chips = block('div', 'm-pl-chips', ...[['', '全部'], ...cats.map(c => [c, c])].map(([value, text]) => {
       const chip = next('button', 'm-pl-chip' + (value === category ? ' on' : ''));
@@ -3682,8 +3758,15 @@
     chips.setAttribute('aria-label', '人物类别');
     input.addEventListener('input', apply);
     apply();
-    return block('div', 'm-people', head, search, chips, grid, empty,
+    const page = block('div', 'm-people', head, search, chips, grid, empty,
       block('div', 'm-pl-end', next('i', 'num', list.length + ' people'), next('span', '', '每个名字都是一段故事')));
+    mountVisual = () => {
+      const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(runFitTags) : null;
+      ro?.observe(grid);
+      document.fonts?.ready?.then(() => { if (grid.isConnected) runFitTags(); });
+      return {close: () => ro?.disconnect()};
+    };
+    return page;
   }
   function peoplePage() {
     if (isMobileView()) return mobilePeoplePage();
@@ -5502,7 +5585,7 @@
       const face = portrait(record, 'pe-portrait', 'edit', load);
       const image = face.querySelector('img');
       avatarPreview.classList.remove('fresh');
-      avatarPreview.replaceChildren(face, block('span', 'pe-drop-hint', next('i', 'pe-camera'), '拖入或点击更换'));
+      avatarPreview.replaceChildren(face, block('span', 'pe-drop-hint', next('i', 'pe-camera'), isMobileView() ? '点击更换照片' : '拖入或点击更换'));
       cropAvatar.hidden = !record.avatar;
       removeAvatar.hidden = !record.avatar;
       const status = !record.avatar ? '未设置照片' : size === undefined ? '已设置照片' : '已更换，保存后生效';
@@ -6256,7 +6339,7 @@
     // 子项默认按时间排，除非用户在右侧设置里显式切为「手排」；按日期排序时拖放仅改变归属，不悄悄切手排。
     if (mode !== 'into' && sortModeBefore !== 'manual') {
       if (L.parentKey(draggedNode) === destKey) {
-        toast('当前按日期自动排序 · 如需手排请在右侧将「排序」切为手排');
+        toast(isMobileView() ? '当前按时间排序 · 请先点上方「手排」再调序' : '当前按日期自动排序 · 如需手排请在右侧将「排序」切为手排');
         return;
       }
       moveTo(draggedId, destKey);
@@ -7246,7 +7329,7 @@
     grid.dataset.mediaBeat = b.id;
     const header = block('header', 'db-head', h('照片与视频', 3),
       next('span', 'num', photos + ' 张照片 · ' + videos + ' 段视频 · ' + (b.media.length - photos - videos) + ' 个附件'),
-      next('span', 'grow'), !ro && next('span', 'muted sm', '第一件是封面 · 支持直接拖动调序，拖到首位即设为封面'));
+      next('span', 'grow'), !ro && next('span', 'muted sm', isMobileView() ? '第一件是封面 · 点照片下方按钮调序或设为封面' : '第一件是封面 · 支持直接拖动调序，拖到首位即设为封面'));
     const change = (fn, reorder = false, label = '编辑媒体') => {
       if (readonly() || busy) return;
       const previous = reorder && !isReduced() ? new Map([...grid.children].map(cell => [cell.dataset.mid, cell.getBoundingClientRect()])) : null;
@@ -7476,7 +7559,7 @@
     const drop = btn('', () => mediaFiles.click(), 'dropzone');
     const icon = next('span', 'upload-icon', '↑');
     icon.setAttribute('aria-hidden', 'true');
-    drop.append(icon, block('span', '', next('strong', '', '拖入、点击选择，或 Ctrl+V 粘贴照片'),
+    drop.append(icon, block('span', '', next('strong', '', isMobileView() ? '点击选择照片或视频' : '拖入、点击选择，或 Ctrl+V 粘贴照片'),
       next('span', '', '支持照片与视频（.mp4 .webm .mov），单个不超过 64 MB')));
     for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) drop.addEventListener(type, e => {
       if (!e.dataTransfer.types.includes('Files')) return;
@@ -8029,7 +8112,16 @@
   }
   function inboxDropBar(d, ro) {
     const acts = chronologicalActs(d.acts);
-    if (!acts.length) return null;
+    if (!acts.length) {
+      const emptyBox = block('div', 'idb-empty-box',
+        next('p', 'idb-empty-msg', '没有「幕」可以投递，先去展开你的第一幕吧'),
+        !ro && btn('＋ 新建第一幕', () => insert('act', 'root'), 'primary tiny idb-empty-btn'));
+      return block('footer', 'inbox-dropbar is-empty',
+        block('div', 'idb-head',
+          next('span', 'idb-title', '投递箱'),
+          next('span', 'idb-hint', '建好第一幕后，把信封拖进这里即可归位')),
+        emptyBox);
+    }
     const countMap = new Map();
     for (const b of d.beats) if (b.actId) countMap.set(b.actId, (countMap.get(b.actId) || 0) + 1);
     const track = next('div', 'idb-track');
@@ -8114,7 +8206,7 @@
     const bar = block('footer', 'inbox-dropbar',
       block('div', 'idb-head',
         next('span', 'idb-title', '投递箱'),
-        next('span', 'idb-hint', '把瞬间拖到它所属的那一幕，或点卡片「投递 ↓」后点选一幕'),
+        next('span', 'idb-hint', isMobileView() ? '把信封拖进所属的那一幕' : '把瞬间拖到它所属的那一幕，或点卡片「投递 ↓」后点选一幕'),
         legend),
       wrap);
     return bar;
@@ -8211,7 +8303,13 @@
     inbox.type = 'button';
     inbox.append(next('i', 'm-ol-dot'), next('span', '', '收件箱'),
       next('em', '', inboxCount ? inboxCount + ' 条瞬间等待归位' : '暂无待归位'), next('span', 'm-ol-chev', '›'));
-    inbox.addEventListener('click', () => { mobileDeskTab = 'inbox'; mobileOutlineEdit = false; selected = 'inbox'; render(true); });
+    inbox.addEventListener('click', () => {
+      mobileDeskTab = 'inbox';
+      mobileOutlineEdit = false;
+      mobileDeskEditing = false;
+      selected = 'inbox';
+      go(deskPath('inbox', ''), {replace: true});
+    });
     const host = next('div', 'm-ol-acts');
     const openBeat = beat => {
       mobileDeskEditing = true;
@@ -8228,8 +8326,12 @@
     const beatRow = beat => {
       const row = next('li', 'm-ol-b m-ol-row');
       row.dataset.id = beat.id;
-      row.append(next('i', 'm-ol-bd' + (beat.featured ? ' st' : '')), next('span', 'm-ol-bt', L.label(beat)),
-        beat.date && next('time', 'num', beat.date.slice(0, 7)), editing && grip());
+      row.append(...[
+        next('i', 'm-ol-bd' + (beat.featured ? ' st' : '')),
+        next('span', 'm-ol-bt', L.label(beat)),
+        beat.date && next('time', 'num', beat.date.slice(0, 7)),
+        editing && grip()
+      ].filter(Boolean));
       row.addEventListener('click', () => editing ? select(beat.id, beat.actId) : openBeat(beat));
       return row;
     };
@@ -8241,9 +8343,13 @@
       head.setAttribute('aria-expanded', String(open));
       const g = editing && grip();
       if (g) g.addEventListener('click', e => { e.stopPropagation(); select(act.id); });
-      head.append(next('span', 'm-ol-chev', '›'), next('i', 'm-ol-no num', roman(i + 1)),
+      head.append(...[
+        next('span', 'm-ol-chev', '›'),
+        next('i', 'm-ol-no num', roman(i + 1)),
         block('span', 'm-ol-at', next('small', '', chapterName(i + 1)), next('b', '', L.label(act))),
-        block('span', 'm-ol-ay', act.start && next('i', 'num', act.start.slice(0, 4)), next('em', 'num', beatsIn(act.id) + ' 个')), g);
+        block('span', 'm-ol-ay', act.start && next('i', 'num', act.start.slice(0, 4)), next('em', 'num', beatsIn(act.id) + ' 个')),
+        g
+      ].filter(Boolean));
       head.addEventListener('click', () => {
         const set = editing ? mobileOlOpen : expanded;
         if (set.has(act.id)) set.delete(act.id); else set.add(act.id);
@@ -8261,9 +8367,34 @@
       host.append(block('section', 'm-ol-act' + (open ? ' open' : ''), head, list));
     });
     if (!acts.length) host.append(p('还没有幕。', 'm-ol-empty'));
-    const head = block('header', 'm-ol-head', p('02 事件 · 大纲', 'm-ol-kick'), h('大纲', 1),
+    const isManual = d.meta.rootSortMode === 'manual';
+    const setSortMode = mode => {
+      if (ro || d.meta.rootSortMode === mode) return;
+      deskEdit(nextData => {
+        nextData.meta.rootSortMode = mode;
+        for (const a of nextData.acts) a.sortMode = mode;
+        for (const s of nextData.scenes) s.sortMode = mode;
+      }, {structural: true, label: mode === 'manual' ? '切换大纲为手排' : '切换大纲为按时间排序'});
+      render(true);
+      toast(mode === 'manual' ? '已切为手排 · 点「调序」可自由拖动幕与瞬间' : '已切为按时间自动排序');
+    };
+    const sortSwitch = !ro ? block('div', 'm-ol-sort',
+      ...[['date', '按时间'], ['manual', '手排']].map(([mode, label]) => {
+        const b = next('button', 'm-ol-sort-btn' + (d.meta.rootSortMode === mode ? ' on' : ''), label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(d.meta.rootSortMode === mode));
+        b.addEventListener('click', () => setSortMode(mode));
+        return b;
+      })) : null;
+    if (sortSwitch) {
+      sortSwitch.setAttribute('role', 'group');
+      sortSwitch.setAttribute('aria-label', '大纲排序方式');
+    }
+    const head = block('header', 'm-ol-head',
+      block('div', 'm-ol-toprow', p('02 事件 · 大纲', 'm-ol-kick'), sortSwitch),
+      h('大纲', 1),
       block('span', 'm-ol-sub', next('i', 'num', String(acts.length)), ' 幕 · ', next('i', 'num', String(d.beats.filter(b => b.actId).length)), ' 个瞬间'),
-      editing && p('幕已全部折叠 · 轻点一幕展开，轻点一行瞬间再用底部浮条调整位置', 'm-ol-hint'));
+      editing && p(isManual ? '手排已开启 · 轻点或按住右侧双线拖动即可自由调序' : '当前按时间排序 · 切到上方「手排」后可自由拖动同级顺序，或点「移到别的幕」跨幕移动', 'm-ol-hint'));
     const parts = [head, inbox, host];
     if (!ro && !editing) parts.push(btn('＋ 新的一幕', () => insert('act', 'root'), 'm-ol-new'));
     if (!editing) return parts;
@@ -8407,6 +8538,11 @@
         mobileDeskEditing = false;
         mobileInspOpen = false;
         M?.popLayer('desk-edit');
+        if (mobileDeskTab === 'inbox') {
+          selected = 'inbox';
+          go(deskPath('inbox', ''), {replace: true});
+          return;
+        }
         render(true);
       },
       onToggleInsp: () => {
@@ -9662,8 +9798,21 @@
         duskBase = null;
         instance.parallax(0, 0);
         instance.pointer();
-        if (key === welcomeSky && !isReduced() && readPref(skyTransitionKey) !== 'off') setTarget(3, {duration: 0});
-        setTarget(key === welcomeSky ? 1.3 : routeTime(key), key === welcomeSky ? {duration: 5200} : undefined);
+        if (key === welcomeSky) {
+          if (!isReduced() && readPref(skyTransitionKey) !== 'off') setTarget(3, {duration: 0});
+          setTarget(1.3, {duration: 5200});
+          return;
+        }
+        const nextT = routeTime(key);
+        if (Math.abs(nextT - instance.get()) < 0.001) return;
+        if (isReduced() || readPref(skyTransitionKey) === 'off') {
+          setTarget(nextT, {duration: 0});
+          return;
+        }
+        // 任意两个页面背景直接交叉淡入淡出，不再途经中间场景（如人名录→档案不再闪过星河）。
+        const prev = instance;
+        instance = create(host, {scheme, t: nextT, reduced: isReduced()});
+        prev.fadeOut(600);
       },
       setTarget,
       setScroll(offset, span) {
@@ -9836,6 +9985,10 @@
       else if (route === 'desk') {
         selected = id || selected || 'inbox';
         zoom = params().get('zoom') || '';
+        if (isMobileView() && !sameRoute && id && id !== 'inbox' && (!lastRoute || !lastRoute.startsWith('#/desk'))) {
+          mobileDeskEditing = true;
+          mobileInspOpen = false;
+        }
         view = deskView();
       } else view = shell(pageFor(route, id), viewName(route));
       document.body.dataset.route = (!current || showIntro) ? 'welcome' : (viewRoute || 'timeline');
