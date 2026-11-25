@@ -1,7 +1,9 @@
 'use strict';
 
 (() => {
-  const L = Lifeline, P = LifelinePortable, S = LifelineStorage, A = LifelineAgent;
+  const L = Lifeline, P = LifelinePortable, S = LifelineStorage, A = LifelineAgent, M = globalThis.TidetraceMobile;
+  const isMobileView = () => !!M?.isMobile?.();
+  let mobileDeskTab = 'inbox', mobileDeskEditing = false, mobileOutlineEdit = false, mobileInspOpen = false, mobileStarEdit = false;
   const app = document.getElementById('app'), overlay = document.getElementById('overlay');
   const sheet = document.getElementById('preview-sheet'), sheetContent = document.getElementById('preview-sheet-content');
   const sheetActions = document.getElementById('preview-sheet-actions');
@@ -180,6 +182,10 @@
     document.body.classList.add('detail-open');
     sheet.classList.add('open');
     sheet.classList.remove('closing');
+    if (isMobileView()) {
+      sheet.dataset.mState = 'half';
+      M?.pushLayer('sheet', () => closeSheet());
+    } else delete sheet.dataset.mState;
     sheet.inert = sheetInner.inert = sheetClose.disabled = false;
     app.inert = true;
     sheetInner.scrollTop = 0;
@@ -197,6 +203,8 @@
     sheetNav = null;
     sheet.inert = true;
     sheet.classList.remove('open', 'closing');
+    delete sheet.dataset.mState;
+    M?.popLayer('sheet');
     sheet.style.removeProperty('transform');
     sheetActions?.replaceChildren();
     sheetContent.replaceChildren();
@@ -1171,7 +1179,9 @@
     stopHoverPreview();
     lightboxState = {items: available, index, z: 1, tx: 0, ty: 0, ratio: 1.5, player: null};
     const originRect = origin?.getBoundingClientRect();
-    setLightboxInfo(innerWidth > 680);
+    setLightboxInfo(innerWidth > 900);
+    lightbox.classList.remove('lb-chrome-hidden');
+    M?.pushLayer('lightbox', () => closeLightbox());
     lbStrip.replaceChildren(...available.map(({ref, beat, description}, i) => {
       const button = btn('', () => showLightboxItem(i, false, null, Math.sign(i - (lightboxState?.index ?? i))), 'lb-thumb');
       button.dataset.kind = isVideo(ref) ? 'video' : 'photo';
@@ -1469,6 +1479,8 @@
     const state = lightboxState;
     const currentMid = state?.items[state.index]?.ref?.id || '';
     const finish = focusEl => {
+      M?.popLayer('lightbox');
+      lightbox.classList.remove('lb-chrome-hidden');
       clearLightbox();
       lightbox.close();
       if (focusEl?.isConnected && typeof focusEl.focus === 'function') focusEl.focus({preventScroll: true});
@@ -1631,6 +1643,9 @@
       if (swipe) step(dx < 0 ? 1 : -1, true);
       else setZoom(state.z, state.tx, state.ty);
       if (e.type === 'pointerup' && state.video && Math.hypot(dx, dy) < 5) state.player?.toggle();
+      else if (e.type === 'pointerup' && !state.video && isMobileView() && Math.hypot(dx, dy) < 6 && !swipe) {
+        lightbox.classList.toggle('lb-chrome-hidden');
+      }
       wakeLightbox();
     });
     new ResizeObserver(fitLightbox).observe(lbStage);
@@ -1888,13 +1903,18 @@
     wrap.classList.remove('open');
   }
   function openCapture(destination = null) {
-    const wrap = !destination && app.querySelector('.floating-capture');
+    const wrap = !destination && !isMobileView() && app.querySelector('.floating-capture');
     if (wrap) { showFloatingCapture(wrap); return; }
     const fields = captureFields(destination);
+    if (isMobileView()) {
+      fields.prepend(p('随手写两句或选图先存收件箱；后续接入内置汐迹 Agent 后将支持一键整理与陪伴记录。', 'capture-agent-hint'));
+    }
     const dialog = openPanel(destination ? '记到 ' + L.label(L.node(model(), destination)) : '记一笔',
       fields, {cls: 'capture-dialog', onSave: () => fields.querySelector('.actions .primary')?.click()});
+    M?.pushLayer('capture', () => { if (dialog.open) dialog.close(); });
     // 记一笔的文字与照片保存在 capture 草稿里（文字另存本机），关掉不会丢，只提示一句让人放心。
     dialog.addEventListener('close', () => {
+      M?.popLayer('capture');
       if (current && (capture.text.trim() || capture.files.length)) toast('草稿已保留，下次打开「记一笔」接着写');
     });
     dialog.querySelector('textarea')?.focus();
@@ -2008,9 +2028,135 @@
       requestAnimationFrame(() => { glow.style.transform = 'translateY(' + top + 'px)'; });
     }
   }
+  function mobileSeg(options, activeValue, onSelect) {
+    const wrap = next('div', 'm-seg');
+    wrap.setAttribute('role', 'tablist');
+    for (const [val, label] of options) {
+      const b = next('button', 'm-seg-btn' + (val === activeValue ? ' active' : ''), label);
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', String(val === activeValue));
+      b.addEventListener('click', () => { if (val !== activeValue) onSelect(val); });
+      wrap.append(b);
+    }
+    return wrap;
+  }
+  function mobileDemoStrip() {
+    if (!data?.meta.fictional || readonly()) return null;
+    return block('div', 'm-demo-strip',
+      next('span', '', '虚构示例 · 可自由体验'),
+      btn('进入我的时间线', () => newArchive(), 'demo-enter-btn', '新建空白档案，开启属于你的时间线'));
+  }
+  function mobileTopBar(view, {deskItem = null, onDeskBack = null, onToggleInsp = null} = {}) {
+    const [route = '', id = ''] = pathParts();
+    const icons = M?.ICONS;
+    const left = next('div', 'm-top-left');
+    const center = next('div', 'm-top-center');
+    const right = next('div', 'm-top-right');
+
+    if (view === 'desk' && mobileDeskEditing && deskItem) {
+      left.append(btn('‹ 返回', () => { onDeskBack?.(); }, 'm-text-btn'));
+      center.append(next('h2', 'm-top-title', L.label(deskItem)));
+      if (onToggleInsp) {
+        const inspBtn = btn(mobileInspOpen ? '收起笺注' : '笺注', onToggleInsp, 'm-text-btn');
+        right.append(inspBtn);
+      }
+      if (!readonly() && store !== browser) {
+        right.append(btn('保存', save, 'm-text-btn'));
+      }
+    } else if (route === 'person') {
+      left.append(btn('‹ 名录', () => go('people'), 'm-text-btn'));
+      const person = model()?.persons?.find(x => x.id === id);
+      center.append(next('h2', 'm-top-title', person ? person.name : '人物'));
+    } else if (view === '' || view === 'memorial' || route === '' || route === 'timeline' || route === 'memorial') {
+      const brand = link('汐迹', '', 'm-top-brand');
+      left.append(brand);
+      center.append(mobileSeg([['timeline', '时间线'], ['memorial', '纪念馆']],
+        view === 'memorial' ? 'memorial' : 'timeline',
+        val => go(val === 'memorial' ? 'memorial' : '')));
+    } else if (view === 'desk') {
+      if (mobileDeskTab === 'outline' && !readonly()) {
+        left.append(btn(mobileOutlineEdit ? '完成' : '调序', () => {
+          mobileOutlineEdit = !mobileOutlineEdit;
+          render(true);
+        }, 'm-text-btn'));
+      }
+      center.append(mobileSeg([['inbox', '收件箱'], ['outline', '大纲']], mobileDeskTab, val => {
+        mobileDeskTab = val;
+        mobileDeskEditing = false;
+        mobileOutlineEdit = false;
+        mobileInspOpen = false;
+        if (val === 'inbox') selected = 'inbox';
+        render(true);
+      }));
+    } else if (view === 'people' || view === 'starmap') {
+      center.append(mobileSeg([['people', '名录'], ['starmap', '星图']],
+        view === 'starmap' ? 'starmap' : 'people',
+        val => go(val)));
+    } else {
+      center.append(next('h2', 'm-top-title', view === 'archive' ? '档案' : (data?.meta.title || '汐迹')));
+    }
+
+    if (!(view === 'desk' && mobileDeskEditing)) {
+      const eyeBtn = next('button', 'm-icon-btn' + (privacy ? ' is-active' : ''));
+      eyeBtn.type = 'button';
+      eyeBtn.setAttribute('aria-label', privacy ? '显示照片' : '隐藏照片');
+      eyeBtn.append(icons ? (privacy ? icons.eyeOff() : icons.eye()) : next('span', '', privacy ? '闭' : '眼'));
+      eyeBtn.addEventListener('click', togglePrivacy);
+
+      const dotCls = failed ? 'm-status-dot error' : dirty ? 'm-status-dot dirty' : 'm-status-dot';
+      const dotLink = link('', 'archive', 'm-status-dot-btn');
+      dotLink.setAttribute('aria-label', '同步与档案状态');
+      dotLink.append(next('span', dotCls));
+      right.append(eyeBtn, dotLink);
+    }
+
+    return block('header', 'm-topbar', left, center, right);
+  }
+  function mobileTabBar(view, total = L.children(model(), 'inbox').length) {
+    const icons = M?.ICONS;
+    const isTime = view === '' || view === 'memorial' || view === 'act';
+    const isEvents = view === 'desk';
+    const isPeople = view === 'people' || view === 'starmap';
+    const isArchive = view === 'archive';
+
+    const makeTab = (label, active, iconFn, onClick, badgeCount = 0) => {
+      const b = next('button', 'm-tab');
+      b.type = 'button';
+      if (active) b.setAttribute('aria-current', 'page');
+      if (iconFn) b.append(iconFn());
+      b.append(next('span', '', label));
+      if (badgeCount > 0) b.append(next('span', 'm-tab-badge num', badgeCount > 99 ? '99+' : String(badgeCount)));
+      b.addEventListener('click', onClick);
+      return b;
+    };
+
+    const plusBtn = next('button', 'm-tab-plus' + (capture.text.trim() || capture.files.length ? ' has-draft' : ''));
+    plusBtn.type = 'button';
+    plusBtn.setAttribute('aria-label', '记一笔');
+    plusBtn.disabled = readonly();
+    plusBtn.append(icons ? icons.plus() : next('span', '', '＋'));
+    plusBtn.addEventListener('click', () => { if (!readonly()) openCapture(); });
+
+    const navEl = block('nav', 'm-tabbar',
+      makeTab('时光', isTime, icons?.time, () => go('')),
+      makeTab('事件', isEvents, icons?.events, () => {
+        mobileDeskEditing = false;
+        mobileInspOpen = false;
+        go(deskPath(mobileDeskTab === 'inbox' ? 'inbox' : selected, ''));
+      }, total),
+      block('div', 'm-tab-plus-slot', plusBtn),
+      makeTab('人物', isPeople, icons?.people, () => go('people')),
+      makeTab('档案', isArchive, icons?.archive, () => go('archive'))
+    );
+    navEl.setAttribute('aria-label', '底部导航');
+    return navEl;
+  }
   function shell(body, view = '') {
     const total = L.children(model(), 'inbox').length;
-    return block('div', 'shell', header(), nav(view, total),
+    const demoStrip = mobileDemoStrip();
+    return block('div', 'shell' + (demoStrip ? ' has-demo-strip' : ''),
+      header(), mobileTopBar(view), demoStrip, nav(view, total),
       block('main', 'main ' + (view ? view + '-main' : 'timeline-main'),
         current.problem && errorBanner(current.problem),
         !releaseOwner && block('div', 'banner row',
@@ -2018,16 +2164,18 @@
           btn('刷新 / 接管', () => refreshReader().catch(e => toast(reason(e), true)), 'subtle')),
         repairNotes.length ? block('div', 'banner row', '已在内存修复 ' + repairNotes.length + ' 处归属。',
           btn('保存修复', save, 'subtle')) : null, body),
+      mobileTabBar(view, total),
       !readonly() && floatingCapture(total));
   }
   function welcome() {
-    const folder = btn('选择档案文件夹', selectFolder, 'primary');
-    const blank = btn('在浏览器里建立空白档案', () => newArchive(), 'subtle');
+    const canFolder = !isMobileView() && typeof window.showDirectoryPicker === 'function';
+    const folder = canFolder ? btn('选择档案文件夹', selectFolder, 'primary') : null;
+    const blank = btn('在浏览器里建立空白档案', () => newArchive(), canFolder ? 'subtle' : 'primary');
     const demo = btn('打开虚构示例', () => newArchive(true), 'subtle wl-demo-btn');
     const demoTip = block('span', 'wl-demo-tip', next('i', 'wl-tip-dot'), '建议先打开虚构示例了解汐迹');
     const demoSlot = block('div', 'wl-demo-slot', demo, demoTip);
     const importButton = btn('导入 ZIP 备份', importPicker, 'subtle');
-    for (const b of [folder, blank, demo, importButton]) b.disabled = !releaseOwner;
+    for (const b of [folder, blank, demo, importButton].filter(Boolean)) b.disabled = !releaseOwner;
     const waiting = rememberedFolder && block('div', 'welcome-reopen',
       p('上次使用 · ' + rememberedFolder.name, 'muted'),
       btn('继续使用档案文件夹', () => run(restoreRemembered), 'primary'));
@@ -3173,7 +3321,136 @@
 
   const chronologicalActs = acts => [...acts].sort((a, b) => Number(!a.start) - Number(!b.start) ||
     L.dateStart(a.start).localeCompare(L.dateStart(b.start)) || a.id.localeCompare(b.id));
+  function mobileTimeline() {
+    const d = model(), acts = chronologicalActs(L.children(d));
+    const placedBeats = d.beats.filter(b => b.actId);
+    const selections = d.beats.filter(isBeatOnTimeline);
+    const allYears = new Set();
+    for (const a of acts) {
+      if (a.start) allYears.add(a.start.slice(0, 4));
+      if (a.end) allYears.add(a.end.slice(0, 4));
+    }
+    for (const b of d.beats) if (b.date) allYears.add(b.date.slice(0, 4));
+    const sortedYears = [...allYears].filter(y => /^\d{4}$/.test(y)).sort();
+    const yearSpan = sortedYears.length > 1 ? sortedYears[0] + ' — ' + sortedYears.at(-1) : (sortedYears[0] || '');
+
+    const hero = block('header', 'm-tl-hero',
+      p('人生记录本', 'm-tl-eyebrow'),
+      h(d.meta.title || '我的人生记录本', 1),
+      p((yearSpan ? yearSpan + ' · ' : '') + acts.length + ' 幕 · ' + placedBeats.length + ' 个瞬间', 'm-tl-sub'));
+
+    const hasTimeline = acts.length > 0 || selections.length > 0;
+    if (!hasTimeline) {
+      return block('section', 'm-timeline', hero,
+        block('div', 'm-tl-end',
+          p('时间线从这里开始。点击底部中央「＋」记下第一笔，或新建第一幕。'),
+          !readonly() && block('div', 'actions',
+            btn('记一笔', () => openCapture(), 'primary'),
+            btn('新建第一幕', () => insert('act', 'root'), 'subtle'))));
+    }
+
+    // 计算重叠幕（若本幕开始时间早于之前某幕的结束时间，则标识并行色轨）
+    const railPalette = ['#c67b4b', '#6d8fc2', '#8f72bd', '#5ca689', '#c99b44'];
+    const actRanges = acts.map((a, idx) => ({
+      a, idx,
+      start: a.start ? L.dateStart(a.start) : '',
+      end: a.end ? L.dateEnd(a.end) : '9999-12-31',
+      color: railPalette[idx % railPalette.length]
+    }));
+
+    const seenYears = new Set();
+    const sections = [];
+    let cardIndex = 0;
+
+    actRanges.forEach((info, i) => {
+      const {a, color} = info;
+      const actBeats = d.beats.filter(b => b.actId === a.id).sort(L.beatDate);
+      const showBeats = actBeats.filter(isBeatOnTimeline);
+      const visibleBeats = showBeats.length ? showBeats : actBeats.slice(0, 4);
+      const overlaps = actRanges.slice(0, i).filter(prev => prev.start && info.start && prev.end >= info.start);
+
+      const stickyHead = next('button', 'm-act-sticky');
+      stickyHead.type = 'button';
+      stickyHead.append(
+        next('span', 'm-act-no num', chapterName(i + 1)),
+        block('span', 'm-act-meta',
+          next('strong', '', L.label(a)),
+          next('small', 'num', actSpan(a) + ' · ' + actBeats.length + ' 个瞬间')));
+      stickyHead.addEventListener('click', () => previewAct(a, actBeats, i + 1));
+
+      const overlapStrip = overlaps.length ? block('div', 'm-overlap-strip',
+        ...overlaps.map(ov => {
+          const pill = next('button', 'm-overlap-pill');
+          pill.type = 'button';
+          const dot = next('i', 'm-overlap-dot');
+          dot.style.setProperty('--rail-color', ov.color);
+          pill.append(dot, next('span', '', '并行：' + L.label(ov.a)));
+          pill.addEventListener('click', () => {
+            const target = document.getElementById('m-act-' + ov.a.id);
+            target?.scrollIntoView({behavior: isReduced() ? 'auto' : 'smooth', block: 'start'});
+          });
+          return pill;
+        })) : null;
+
+      const cardsHost = next('div', 'm-tl-cards' + (overlaps.length ? ' has-overlap' : ''));
+      if (overlaps.length) cardsHost.style.setProperty('--rail-color', color);
+
+      for (const beat of visibleBeats) {
+        const y = beat.date ? beat.date.slice(0, 4) : '';
+        if (y && !seenYears.has(y)) {
+          seenYears.add(y);
+          const yd = next('div', 'm-year-divider num', y);
+          yd.dataset.year = y;
+          cardsHost.append(yd);
+        }
+        const card = featuredCard(beat);
+        const isRight = cardIndex % 2 === 1;
+        const tiltDeg = ((cardIndex % 5) - 2) * 0.9;
+        const wrap = block('div', 'm-tl-card-wrap' + (isRight ? ' is-right' : ''), card);
+        wrap.style.setProperty('--m-tilt', tiltDeg.toFixed(2) + 'deg');
+        cardsHost.append(wrap);
+        cardIndex++;
+      }
+
+      if (!visibleBeats.length) {
+        cardsHost.append(p('这一幕还没有精选瞬间，点击上方幕卡可查看全部。', 'muted'));
+      }
+
+      const sec = block('section', 'm-act-section', stickyHead, overlapStrip, cardsHost);
+      sec.id = 'm-act-' + a.id;
+      const actStartYear = a.start ? a.start.slice(0, 4) : '';
+      if (actStartYear && !seenYears.has(actStartYear)) {
+        seenYears.add(actStartYear);
+        sec.dataset.year = actStartYear;
+      }
+      sections.push(sec);
+    });
+
+    const stream = block('div', 'm-tl-stream', next('i', 'm-tl-spine'), ...sections);
+    const endCard = block('footer', 'm-tl-end',
+      p('时光长卷已到此处 · 去看看一路同行的人'),
+      btn('进入人物星图 →', () => go('starmap'), 'primary'));
+
+    const scrubber = sortedYears.length > 1 ? block('div', 'm-scrubber',
+      block('div', 'm-scrub-track', next('i', 'm-scrub-thumb')),
+      next('span', 'm-scrub-bubble num', sortedYears[0])) : null;
+    if (scrubber) scrubber.setAttribute('aria-label', '年份快速定位');
+
+    const root = block('section', 'm-timeline', hero, stream, endCard, scrubber);
+    mountVisual = () => {
+      const unbind = scrubber && M?.bindScrubber(scrubber, sortedYears, year => {
+        const anchor = root.querySelector('[data-year="' + CSS.escape(year) + '"]');
+        if (anchor) anchor.scrollIntoView({behavior: 'auto', block: 'start'});
+      });
+      return {
+        change() {},
+        close() { unbind?.(); }
+      };
+    };
+    return root;
+  }
   function timeline() {
+    if (isMobileView()) return mobileTimeline();
     const d = model(), acts = L.children(d);
     const selections = d.beats.filter(isBeatOnTimeline);
     const {knots, eventX, ranges, worldEnd} = buildMap(d, selections);
@@ -3417,7 +3694,13 @@
       list.length > 0 && p('星越亮，精选与共同瞬间越多。连线越亮，两人的共同瞬间越多。', 'sm-note'));
     const mapApi = starMap(list, heading, {searchInput, resetBtn, focusId: params().get('focus') || ''});
     const map = mapApi.wrap, viewport = map.querySelector('.sky-viewport');
-    return block('section', 'starmap-page', heading, map,
+    const mTools = list.length > 0 ? block('div', 'm-star-tools',
+      next('span', 'muted', mobileStarEdit ? '排布模式：可拖动星辰位置' : '轻点星辰预览 · 再点卡片进详情'),
+      btn(mobileStarEdit ? '完成排布' : '调整排布', () => {
+        mobileStarEdit = !mobileStarEdit;
+        render(true);
+      }, mobileStarEdit ? 'primary tiny' : 'subtle tiny')) : null;
+    return block('section', 'starmap-page', heading, mTools, map,
       list.length === 0 && emptyPanel('还没有人物', '建档后，可在事件页把人物连到共同瞬间。',
         link('打开人物名录', 'people', 'button subtle')));
   }
@@ -3765,6 +4048,9 @@
         const changing = wasVisible && shownPeekIndex !== i && !isReduced();
         shownPeekIndex = i;
         peekBody.replaceChildren(...skyPerson(list[i]));
+        if (isMobileView()) {
+          peekBody.append(btn('查看人物详情 →', () => go('person/' + list[i].p.id), 'primary m-peek-open-btn'));
+        }
         if (changing && typeof peekBody.animate === 'function') {
           peekBody.animate([{opacity: .35}, {opacity: 1}], {duration: 120, easing: 'ease-out'});
         }
@@ -4006,6 +4292,7 @@
         drag.lastX = e.clientX;
         drag.lastY = e.clientY;
         const dx = e.clientX - drag.x, dy = e.clientY + scroll.scrollTop - drag.y;
+        if (isMobileView() && !mobileStarEdit) return;
         if (!drag.moved && Math.hypot(dx, dy) <= 6) return;
         clearTimeout(longPressTimer);
         longPressTimer = 0;
@@ -4029,6 +4316,16 @@
       el.addEventListener('pointercancel', finish);
       el.addEventListener('lostpointercapture', finish);
       el.addEventListener('click', e => {
+        if (isMobileView()) {
+          if (skipClick) { skipClick = false; return; }
+          if (pinned === i && peek.classList.contains('on')) {
+            go('person/' + star.id);
+          } else {
+            pinned = i;
+            inspect(i, 0);
+          }
+          return;
+        }
         if (!skipClick || e.detail === 0) go('person/' + star.id);
         skipClick = false;
       });
@@ -5735,12 +6032,32 @@
     const when = type === 'beat' ? (item.date ? item.date.slice(0, 7) : '') : item.start;
     if (when) row.append(next('span', 'tree-meta num', when));
     if (type !== 'beat') row.append(next('span', 'tree-meta num count', String(r.total)));
-    if (!ro && type !== 'beat') {
+    if (isMobileView() && mobileOutlineEdit && !ro) {
+      const upBtn = btn('↑', e => { e.stopPropagation(); shiftNode(item, -1); }, 'm-shift-btn', '上移');
+      const dnBtn = btn('↓', e => { e.stopPropagation(); shiftNode(item, 1); }, 'm-shift-btn', '下移');
+      const handle = next('span', 'm-drag-handle');
+      handle.setAttribute('aria-label', '长按拖动调序');
+      handle.append(M?.ICONS?.grip ? M.ICONS.grip() : next('span', '', '≡'));
+      row.append(block('span', 'm-drag-controls', upBtn, dnBtn, handle));
+    } else if (!ro && type !== 'beat') {
       const add = btn('＋', e => { e.stopPropagation(); insert('beat', item.id); }, 'tree-add', '在这里记一个瞬间');
       add.tabIndex = -1;
       row.append(add);
     }
-    row.addEventListener('click', () => { pendingFocus = 'tree'; go(deskPath(item.id, zoom), {replace: true}); });
+    row.addEventListener('click', () => {
+      if (isMobileView() && mobileOutlineEdit) return;
+      if (isMobileView()) {
+        mobileDeskEditing = true;
+        mobileInspOpen = false;
+        M?.pushLayer('desk-edit', () => {
+          mobileDeskEditing = false;
+          mobileInspOpen = false;
+          render(true);
+        });
+      }
+      pendingFocus = 'tree';
+      go(deskPath(item.id, zoom), {replace: true});
+    });
     if (!ro) dragSource(row, item);
     if (!ro) dropTarget(row, item);
     return row;
@@ -7476,6 +7793,33 @@
     });
     return block('div', 'inbox-move', trigger, pop);
   }
+  function openMobileAssignSheet(b) {
+    const d = model(), hint = suggestion(d, b);
+    const acts = chronologicalActs(d.acts);
+    const list = next('div', 'm-assign-list');
+    const ordered = hint ? [hint.act, ...acts.filter(a => a.id !== hint.act.id)] : acts;
+    const dialog = openPanel('归位到哪一幕？', block('div', '',
+      p('选好后会立即归入对应幕，底部可随时撤销。', 'muted'),
+      list), {cls: 'capture-dialog'});
+    M?.pushLayer('assign', () => { if (dialog.open) dialog.close(); });
+    dialog.addEventListener('close', () => M?.popLayer('assign'));
+    for (const act of ordered) {
+      const isRec = hint?.act.id === act.id;
+      const row = next('button', 'm-assign-item' + (isRec ? ' is-rec' : ''));
+      row.type = 'button';
+      row.append(
+        block('span', '', next('strong', '', L.label(act)), next('small', 'muted', ' · ' + actSpan(act))),
+        isRec ? next('span', 'm-assign-tag', '推荐') : next('span', 'muted', '›'));
+      row.addEventListener('click', () => {
+        dialog.close();
+        settleInbox(b.id, () => moveTo(b.id, act.id));
+      });
+      list.append(row);
+    }
+    if (!ordered.length) {
+      list.append(p('还没有幕，先在大纲里新建第一幕吧。', 'muted'));
+    }
+  }
   function inboxCard(b, ro) {
     const d = model(), hint = suggestion(d, b), draft = localSuggestions.get(b.id);
     const items = beatMedia(b);
@@ -7488,8 +7832,16 @@
       if (destination && L.kind(destination) !== 'beat') moveTo(b.id, target);
     });
     const pickBtn = !ro && d.acts.length ? btn('投递 ▾', () => setInboxPick(inboxPickId === b.id ? '' : b.id), 'ic-post-btn ic-pick-btn', '点选下方迷你时间轴投递箱归入某一幕') : null;
+    const assignBtn = !ro && isMobileView() ? btn('归位到…', () => openMobileAssignSheet(b), 'primary m-assign-btn') : null;
     const suggBtn = !ro && hint ? keyed(btn(hintLabel, () => deliverInboxToAct(b.id, hint.act.id, null, {cardEl: card}), 'ic-sugg-btn', hint.why), 'inbox-primary-' + b.id) : null;
-    const editBtn = btn(ro ? '打开' : '编辑', () => go(deskPath(b.id, zoom), {replace: true}), 'subtle');
+    const editBtn = btn(ro ? '打开' : '编辑', () => {
+      if (isMobileView()) {
+        mobileDeskEditing = true;
+        mobileInspOpen = false;
+        M?.pushLayer('desk-edit', () => { mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+      }
+      go(deskPath(b.id, zoom), {replace: true});
+    }, 'subtle');
     if (!suggBtn) editBtn.dataset.key = 'inbox-primary-' + b.id;
     const dateCell = block('div', 'inbox-date' + (b.date ? '' : ' none'),
       b.date ? next('time', 'num', b.date) : next('span', '', '未标日期'),
@@ -7508,9 +7860,10 @@
         items.length > 0 && block('div', 'inbox-thumbs', ...items.slice(0, 2).map(({ref}, index) =>
           mediaButton(ref, 'ic-media', ref.caption || L.label(b), origin => openLightbox(items, index, origin))))),
       block('div', 'inbox-actions',
+        assignBtn,
         pickBtn,
         suggBtn && block('span', 'ic-sugg-wrap', next('span', 'ic-sugg-k', '建议'), suggBtn),
-        !ro && inboxMoveMenu(b, d, move), editBtn,
+        !ro && !isMobileView() && inboxMoveMenu(b, d, move), editBtn,
         !ro && deleteBeatButton(b, '删除')));
     card.dataset.id = b.id;
     markInboxLeaving(card, inboxDeparting(b.id));
@@ -7668,6 +8021,14 @@
   const deskPanelPref = name => deskPanelNarrow(name) ? name + '-drawer' : name;
   function syncDeskPanels(desk) {
     if (!desk) return;
+    if (isMobileView()) {
+      desk.classList.remove('no-outline', 'no-insp');
+      const outlineEl = desk.querySelector('#desk-outline');
+      const inspEl = desk.querySelector('#desk-inspector');
+      if (outlineEl) outlineEl.inert = desk.dataset.mDesk !== 'outline';
+      if (inspEl) inspEl.inert = !(desk.dataset.mDesk === 'edit' && desk.dataset.mInsp === 'open');
+      return;
+    }
     for (const toggle of desk.querySelectorAll('.desk-toggle')) {
       const name = toggle.dataset.panel;
       const panel = desk.querySelector('#' + toggle.getAttribute('aria-controls'));
@@ -7702,6 +8063,12 @@
     treeHost.dataset.scroll = 'tree';
     treeHost.addEventListener('keydown', treeKey);
     treeHost.append(bar, block('div', 'tree-items', ...treeContent()));
+    if (isMobileView() && !ro) {
+      M?.bindOutlineDrag(treeHost, {
+        isEditMode: () => mobileOutlineEdit,
+        onReorder: (draggedId, targetId, mode) => applyDrop(draggedId, targetId, mode)
+      });
+    }
     const mountedTree = treeHost;
     const paintBar = () => {
       if (mountedTree.isConnected) paintOutlineBar(mountedTree, true);
@@ -7757,13 +8124,34 @@
     const inspectorToggle = togglePanel('笺注', 'insp', inspector.id);
     const zenToggle = btn(deskZen ? '退出专注' : '专注', () => toggleDeskZen(), 'tiny desk-zen-btn', '专注写作 · Ctrl+Shift+F');
     zenToggle.setAttribute('aria-pressed', String(deskZen));
-    const page = block('div', 'desk' + (deskZen ? ' zen' : ''),
+    const demoStrip = mobileDemoStrip();
+    const mTop = mobileTopBar('desk', {
+      deskItem: item,
+      onDeskBack: () => {
+        mobileDeskEditing = false;
+        mobileInspOpen = false;
+        M?.popLayer('desk-edit');
+        render(true);
+      },
+      onToggleInsp: () => {
+        mobileInspOpen = !mobileInspOpen;
+        page.dataset.mInsp = mobileInspOpen ? 'open' : 'closed';
+        const btnEl = page.querySelector('.m-topbar .m-top-right .m-text-btn');
+        if (btnEl) btnEl.textContent = mobileInspOpen ? '收起笺注' : '笺注';
+      }
+    });
+    const page = block('div', 'desk' + (deskZen ? ' zen' : '') + (demoStrip ? ' has-demo-strip' : ''),
       nav('desk'),
+      mTop,
+      demoStrip,
       block('header', 'desk-top', link('← 时间线', '', 'back'), crumbs(item),
         block('div', 'desk-actions', data?.meta.fictional && !ro && btn('进入我的时间线', () => newArchive(), 'demo-enter-btn', '新建空白档案，开启属于你的时间线'), statusLink, !ro && btn('记一笔', () => openCapture(), 'tiny', '记一笔 · N'),
           !ro && btn('讲一段', openAgent, 'subtle'),
           discard, saveButton, outlineToggle, inspectorToggle, zenToggle)),
-      block('div', 'desk-body', ...banners(), block('div', 'desk-cols', tree, doc, inspector)));
+      block('div', 'desk-body', ...banners(), block('div', 'desk-cols', tree, doc, inspector)),
+      mobileTabBar('desk', L.children(d, 'inbox').length));
+    page.dataset.mDesk = mobileDeskEditing && item ? 'edit' : mobileDeskTab;
+    page.dataset.mInsp = mobileInspOpen ? 'open' : 'closed';
     syncDeskPanels(page);
     return page;
   }
@@ -8002,7 +8390,8 @@
         if (typeof n === 'number' && n > 0) statEls.push([numEl, n]);
         return block('span', '', numEl, next('span', '', unit));
       })));
-    const storage = [btn('选择档案文件夹', selectFolder, 'subtle'),
+    const canFolder = !isMobileView() && typeof window.showDirectoryPicker === 'function';
+    const storage = [canFolder && btn('选择档案文件夹', selectFolder, 'subtle'),
       store !== browser && btn('改用浏览器里的档案', selectBrowser, 'subtle'),
       btn('新建空白档案', () => newArchive(), 'subtle'), btn('打开虚构示例', () => newArchive(true), 'subtle')].filter(Boolean);
     for (const b of storage) b.disabled = ro;
@@ -9039,7 +9428,7 @@
         if (timelineRoute(route)) instance?.pointer(x, y);
       },
       parallax(x, y) {
-        if (!instance || route !== 'starmap' || isReduced() || document.hidden) return;
+        if (!instance || route !== 'starmap' || isReduced() || isMobileView() || document.hidden) return;
         instance.parallax(x, y);
         if (x || y) instance.wake();
       },
@@ -9276,6 +9665,13 @@
       else animateSheet(0, {...theme().spring, v: vy});
     };
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) sheetHandle.addEventListener(type, settleSheet);
+    M?.bindPreviewSheet(sheet, sheetInner, sheetHandle, {
+      getNav: () => sheetNav,
+      onClose: () => closeSheet()
+    });
+    M?.mobileMQ?.addEventListener('change', () => {
+      if (started) render(true);
+    });
     bindLightbox();
     sheet.addEventListener('keydown', e => {
       if (e.key === 'Escape') {
