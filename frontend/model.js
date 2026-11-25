@@ -74,12 +74,17 @@ globalThis.Lifeline = (() => {
       (ref.kind === 'video' || Boolean(ref.preview) === (ref.kind === 'photo')), '媒体与展示副本不匹配');
     return true;
   }
+  function checkSelf(record) {
+    if (record === null || record === undefined) return true;
+    checkRecord(record, {name: string, bio: string, birthday: string, avatar: v => v === null || checkMedia(v)});
+    return true;
+  }
   function validate(data, {repair = false} = {}) {
     checkRecord(data, {format: v => v === 'lifeline-archive', version: v => v === 1, archiveId: stableId,
       rev: integer, savedAt: v => v === '' || time(v), meta: isObject, acts: Array.isArray,
       scenes: Array.isArray, beats: Array.isArray, persons: Array.isArray});
     checkRecord(data.meta, {title: string, fictional: bool, createdAt: time, rootSortMode: mode, migratedPrivacy: bool},
-      {personCategories: strings, personCategoryColors: v => isObject(v) && Object.values(v).every(string)});
+      {personCategories: strings, personCategoryColors: v => isObject(v) && Object.values(v).every(string), self: checkSelf});
     const seen = new Set();
     for (const list of [data.acts, data.scenes, data.beats, data.persons]) for (const item of list) {
       assert(isObject(item) && stableId(item.id) && !seen.has(item.id), '记录 ID 缺失或重复');
@@ -124,7 +129,11 @@ globalThis.Lifeline = (() => {
     return {data, fixes};
   }
   function refs(data) {
-    return [...data.beats.flatMap(b => b.media), ...data.persons.map(p => p.avatar).filter(Boolean)];
+    return [
+      ...data.beats.flatMap(b => b.media),
+      ...data.persons.map(p => p.avatar).filter(Boolean),
+      ...(data.meta?.self?.avatar ? [data.meta.self.avatar] : [])
+    ];
   }
   const hashes = data => [...new Set(refs(data).flatMap(r => [r.original, r.preview]).filter(Boolean))].sort();
   const visibleMedia = (list, privateMode = false) => privateMode ? [] : list.filter(m => m.visible);

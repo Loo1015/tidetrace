@@ -846,6 +846,24 @@ html[data-theme="b"] .film-card { rotate: none; }  /* B 夜场底片不倾斜、
   margin-top: 6px; color: var(--surf-ink-2); font: 400 12.5px/1.6 var(--f-body);
 }
 .button.polaroid.side-note .film-marks { margin-top: auto; padding-top: 8px; padding-bottom: 14px; }
+/* ── 隐私模式默认夕阳遮罩（替代「媒体已隐藏」灰框） ── */
+.hidden-photo-fallback {
+  position: relative; display: block; width: 100%; height: 100%; overflow: hidden;
+  background: linear-gradient(180deg, #2d1c3a, #8d4b63 55%, #e89b67);
+}
+.hidden-photo-fallback .hidden-fallback-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+  filter: blur(4px) saturate(1.08) brightness(.86); transform: scale(1.08);
+  pointer-events: none;
+}
+.hidden-fallback-pill {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 4px 10px; border-radius: 999px; white-space: nowrap;
+  background: rgba(24, 14, 30, .46); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 226, 190, .38); color: #fff4e6;
+  font: 400 11px/1.2 var(--f-ui); letter-spacing: .16em; pointer-events: none;
+}
+
 .film-photo-placeholder {
   display: grid; place-items: center; height: 100%; padding-top: 16px;
   background: var(--media-placeholder); color: var(--ink); font-size: var(--fs-sm);
@@ -1246,6 +1264,57 @@ body[data-route="starmap"] { overflow: hidden; }
 /* P1-27：拖尾放在底层（z-index: 0），星辰和名字在上层（z-index: 1），不被星尘盖亮。 */
 .sky-trail { z-index: 0; }
 .sky-edges { position: absolute; inset: 0; pointer-events: none; transition: translate .26s ease-out; }
+/* ── 角落「我自己」常明星 + 曲线网状星网 ── */
+.sky-self-mesh {
+  position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible;
+  opacity: 0; transition: opacity .45s var(--ease); pointer-events: none;
+}
+.sky-edges.self-mesh-on .sky-self-mesh { opacity: 1; }
+.sky-edges.self-mesh-on .sky-edge { opacity: .06; }
+.sky-self-mesh .mesh-arc {
+  fill: none; stroke-linecap: round;
+  stroke: rgba(255, 224, 170, .36); stroke-width: 1.1;
+}
+.sky-self-mesh .mesh-arc.is-root {
+  stroke: rgba(255, 214, 140, .78); stroke-width: 1.65;
+  filter: drop-shadow(0 0 6px rgba(255, 207, 130, .65));
+  stroke-dasharray: 6 4;
+  animation: self-mesh-flow 2.8s linear infinite;
+}
+.sky-self-mesh .mesh-arc.is-co { stroke: rgba(255, 232, 188, .5); stroke-width: 1.3; }
+@keyframes self-mesh-flow { to { stroke-dashoffset: -20; } }
+html.reduced .sky-self-mesh .mesh-arc.is-root { animation: none; stroke-dasharray: none; }
+.sky-node.is-self-star { z-index: 4; }
+.sky-node.is-self-star .sky-star { --c: #ffe29e; }
+.sky-node.is-self-star .star-core {
+  background: #fffdf5;
+  box-shadow: 0 0 12px 3px #ffe09e, 0 0 28px 6px rgba(255, 198, 112, .55);
+}
+.sky-node.is-self-star .star-halo { opacity: .72; scale: 1.1; }
+.sky-node.is-self-star .sky-name { color: #ffe8b8; font-weight: 500; letter-spacing: .16em; }
+.sky-node.self-linked .star-core { scale: 1.24; }
+.sky-node.self-linked .star-halo { opacity: .6; }
+.sky-node.self-linked .sky-name { color: #fffdf7; }
+.sky-peek.is-self-peek {
+  pointer-events: auto;
+  background: rgba(24, 14, 34, .82);
+  border: 1px solid rgba(255, 224, 180, .24);
+  backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  border-radius: 16px; padding: 18px 20px;
+  box-shadow: 0 22px 48px -16px rgba(0, 0, 0, .65);
+}
+
+/* ── 06 档案 · 「我自己」专属档案卡与编辑弹窗 ── */
+.ar-self-top { display: flex; align-items: center; gap: 16px; }
+.ar-self-av.avatar { width: 64px; height: 64px; font-size: 24px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent), 0 10px 24px -10px rgba(0,0,0,.5); }
+.ar-self-id { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.ar-self-id h2 { margin: 0; }
+.ar-self-tag { font: 500 11px/1.3 var(--f-ui); letter-spacing: .18em; color: var(--accent); }
+.self-editor { display: flex; flex-direction: column; gap: 14px; }
+.self-ed-head { display: flex; align-items: center; gap: 16px; }
+.self-av-lg.avatar { width: 72px; height: 72px; font-size: 28px; }
+.self-ed-av-acts { display: flex; flex-direction: column; gap: 6px; }
+.self-ed-foot { justify-content: flex-end; margin-top: 6px; }
 .sky-orbit { display: none; }
 .sky-edge {
   position: absolute; top: 0; left: 0; height: 1px; overflow: hidden; transform-origin: left center;
@@ -1625,7 +1694,7 @@ html.reduced .mmw-hang { animation: none; }
 /* 方案 1（第二视图）：按「人生幕」分面展墙 */
 .mmw-hs { height: 100%; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; }
 .mmw-hs::-webkit-scrollbar { display: none; }
-.mmw-s1 { scroll-snap-type: x proximity; scroll-behavior: smooth; }
+.mmw-s1 { scroll-snap-type: none; scroll-behavior: auto; }
 .mmw-p1 {
   position: relative; flex: none; min-width: 100vw; height: 100%;
   display: flex; align-items: center; gap: 58px; padding: 82px 84px 68px 66px;
@@ -2297,6 +2366,32 @@ textarea.story-text:focus { outline: none; box-shadow: none; }
 .media-edit.is-anchored .media-cell .mt-media img { width: 100%; height: 100%; object-fit: contain; background: #261820; }
 .media-edit.is-anchored .media-cell.is-cover[data-orient="portrait"] { align-items: stretch; }
 .media-edit.is-anchored .media-cell:not(.is-cover)[data-orient="portrait"] { align-items: stretch; }
+/* ── 多图 / 9 张竖屏图编辑页清爽等比矩阵 ── */
+.media-edit.is-portrait-grid {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 14px !important;
+  height: auto !important;
+}
+@media (max-width: 560px) {
+  .media-edit.is-portrait-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }
+}
+.media-edit.is-portrait-grid .media-cell,
+.media-edit.is-portrait-grid .media-cell.is-cover {
+  position: relative !important; grid-column: auto !important; grid-row: auto !important;
+  width: 100% !important; align-items: stretch !important;
+}
+.media-edit.is-portrait-grid .media-cell .mt-media {
+  width: 100% !important; height: auto !important; max-height: none !important;
+  aspect-ratio: 4 / 3 !important; transform: none !important;
+}
+.media-edit.is-portrait-grid.is-portrait-cells .media-cell .mt-media {
+  aspect-ratio: 3 / 4 !important;
+}
+.media-edit.is-portrait-grid .media-cell .mt-media img {
+  width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%;
+}
+.capture-upload-progress { margin: 2px 0 4px; }
 .media-cell { position: relative; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; transition: opacity var(--dur-2), transform var(--dur-2) var(--ease); }
 .media-cell.is-draggable { cursor: grab; }
 .media-cell.is-draggable:active { cursor: grabbing; }
