@@ -30,6 +30,7 @@
   let stopSheetSpring, sheetY = 0, sheetDrag, sheetNav = null, previousRailTop;
   let deskZen = false, lastSavedAt = '', savedHaloTimer = 0, hoverExpandTimer = 0, hoverExpandId = '';
   let justEditedPerson = null, portraitFlyId = '';
+  let tideBot = null;
   const archiveCountedSlots = new Set();
   const panelTriggers = new WeakMap(), dialogSavers = new WeakMap(), skyPositions = new Map();
   // 跨路由位置记忆（档案槽 + 路由路径 → 窗口与时间线横向位置）；工作台各文档区按选中项分别记 scrollTop。
@@ -1951,6 +1952,10 @@
     wrap.classList.remove('open');
   }
   function openCapture(destination = null) {
+    if (!destination && tideBot && !readonly()) {
+      tideBot.open();
+      return;
+    }
     const wrap = !destination && !isMobileView() && app.querySelector('.floating-capture');
     if (wrap) { showFloatingCapture(wrap); return; }
     const fields = captureFields(destination);
@@ -2251,8 +2256,12 @@
     plusBtn.type = 'button';
     plusBtn.setAttribute('aria-label', '记一笔');
     plusBtn.disabled = readonly();
-    plusBtn.append(icons ? icons.plus() : next('span', '', '＋'));
-    plusBtn.addEventListener('click', () => { if (!readonly()) openCapture(); });
+    if (tideBot) {
+      tideBot.decorateMobilePlus(plusBtn);
+    } else {
+      plusBtn.append(icons ? icons.plus() : next('span', '', '＋'));
+      plusBtn.addEventListener('click', () => { if (!readonly()) openCapture(); });
+    }
 
     const featherB = next('i', 'm-feather-b');
     featherB.setAttribute('aria-hidden', 'true');
@@ -4616,7 +4625,7 @@
     function measureObstacles() {
       const base = viewport.getBoundingClientRect();
       const blocks = [document.querySelector('.masthead'), document.getElementById('side-nav'), heading,
-        document.querySelector('.floating-capture')];
+        document.querySelector('.floating-capture'), document.querySelector('.tbot-dock')];
       obstacles = blocks.filter(el => el?.isConnected && el.getClientRects().length).map(el => {
         const r = el.getBoundingClientRect();
         return el.matches('.masthead') ? {left: -1e5, right: 1e5, top: -1e5, bottom: r.bottom - base.top - 12} :
@@ -9303,6 +9312,9 @@
           writePref(skyTransitionKey, skyTransition ? 'off' : 'on');
           render();
         }), 'archive-sky-transition'),
+        tideBot && keyed(preferenceSwitch('竹蜻蜓安静模式（关闭主动情绪气泡）', tideBot.isQuiet(), () => {
+          tideBot.setQuiet(!tideBot.isQuiet(), true);
+        }), 'archive-bot-quiet'),
         p('减弱动效后，天色瞬切、粒子与视频预览停止，抽屉无回弹。', 'muted'), appearance),
       block('section', 'panel ar-card', h('存储位置', 2),
         p(location.protocol === 'file:' ? '双击打开的页面只能用浏览器内档案。要用档案文件夹，请双击「启动 汐迹.bat」。' :
@@ -10482,6 +10494,7 @@
       document.title = (current ? (data?.meta.title || '档案') + ' · ' : '') + '汐迹 · Tidetrace';
       paintStatus();
       positionNav();
+      tideBot?.sync();
     };
     if (srcPortrait) {
       srcPortrait.style.viewTransitionName = 'portrait';
@@ -10689,6 +10702,62 @@
       scheme: document.documentElement.dataset.theme, route: skyViewRoute(...pathParts())
     });
     Object.defineProperty(window, '__llSky', {value: Object.freeze({activeLoop: Sky.activeLoop})});
+    if (globalThis.TidetraceBot?.create) {
+      tideBot = globalThis.TidetraceBot.create({
+        hasArchive: () => !!current && !welcomeIntro,
+        isReadonly: readonly,
+        isMobile: isMobileView,
+        isReduced,
+        getModel: model,
+        getInboxCount: () => current ? L.children(model(), 'inbox').length : 0,
+        getAgentSettings: () => agentSettings,
+        toast,
+        onQuietChange: () => { if (pathParts()[0] === 'archive') render(true); },
+        quickSaveToInbox: async ({text, files}) => {
+          capture.text = text || '';
+          capture.files = [...(files || [])];
+          capture.op = null;
+          return submitCapture(null, 'quick');
+        },
+        commitProposal: async prop => {
+          if (readonly() || busy) return false;
+          const uploadedBlobs = new Map();
+          const mediaRefs = [];
+          const seenHashes = new Set();
+          for (const file of (prop.files || [])) {
+            try {
+              const processed = await P.processFile(file, 'photo');
+              if (seenHashes.has(processed.ref.original)) continue;
+              seenHashes.add(processed.ref.original);
+              mediaRefs.push(processed.ref);
+              for (const [h, blob] of processed.blobs) uploadedBlobs.set(h, blob);
+            } catch { /* skip unreadable file */ }
+          }
+          for (const [h, blob] of uploadedBlobs) stagedBlobs.set(h, blob);
+          deskEdit(d => {
+            const b = L.beat(prop.happened || prop.rawText || '', null, null, 'agent');
+            if (prop.title?.trim()) b.title = prop.title.trim().slice(0, 120);
+            if (prop.date && L.dateValid(prop.date)) b.date = prop.date;
+            if (prop.place?.trim()) b.place = prop.place.trim().slice(0, 80);
+            b.sourceText = prop.rawText || '';
+            b.featured = !!prop.featured;
+            b.onTimeline = prop.onTimeline !== false;
+            const validPeople = new Set(d.persons.map(p => p.id));
+            b.people = [...new Set((prop.people || []).filter(pid => validPeople.has(pid)))];
+            b.media.push(...mediaRefs);
+            if (prop.actId && prop.actId !== 'inbox' && d.acts.some(a => a.id === prop.actId)) {
+              L.move(d, b, prop.actId);
+            } else {
+              b.order = L.nextOrder(d, 'inbox');
+            }
+            d.beats.push(b);
+          }, {structural: true, label: '竹蜻蜓提案入库：' + (prop.title || '瞬间')});
+          render();
+          toast('提案已确认入库：「' + (prop.title || '瞬间') + '」', false, {label: '撤销', onClick: undoDesk});
+          return true;
+        }
+      });
+    }
     started = true;
     render();
   }
