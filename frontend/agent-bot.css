@@ -155,6 +155,7 @@ body[data-route="welcome"] .tbot-dock { display: none; }
   background: color-mix(in srgb, var(--bot-prop) 22%, transparent);
   color: inherit; font: 500 11.5px/1.4 var(--f-ui);
 }
+.tbot-bubble-cta[hidden] { display: none !important; }
 
 /* ── 三合一工作面板（记一笔 + 待审批提案卡片栈 + 默认隐藏对话抽屉） ── */
 .tbot-panel {
