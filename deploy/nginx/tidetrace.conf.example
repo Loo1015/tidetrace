@@ -1,0 +1,68 @@
+# 汐迹 · Tidetrace 生产级 Nginx 同源反代模板
+# 上线前替换 server_name 并配合 certbot --nginx 启用 HTTPS
+
+server {
+    listen 80;
+    server_name _;
+
+    client_max_body_size 64m;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # 启用 gzip 压缩（HTML/CSS/JS/JSON）
+    gzip on;
+    gzip_types text/plain text/css application/javascript application/json image/svg+xml;
+    gzip_min_length 1024;
+
+    # 禁止公网直接下载 26MB 桌面完整字体，保护移动端首屏流量
+    location = /fonts/LXGWWenKaiScreen.ttf {
+        return 404;
+    }
+
+    # 静态字体与前端资源强缓存
+    location /fonts/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+    }
+
+    # AI Agent 流式接口（SSE 防缓冲，避免流式输出卡顿）
+    location /api/agent/ {
+        proxy_pass http://api:8000;
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        chunked_transfer_encoding off;
+        proxy_read_timeout 120s;
+    }
+
+    # 私人媒体接口（由后端校验 HttpOnly Cookie 归属，并附加 private immutable 强缓存）
+    location /api/media/ {
+        proxy_pass http://api:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+    }
+
+    # 常规后端 API
+    location /api/ {
+        proxy_pass http://api:8000;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+
+    # 前端静态托管（SPA Hash 路由）
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; media-src 'self' blob:; connect-src 'self' https:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<title>汐迹 · Tidetrace — 人生记录本</title>
+<link rel="stylesheet" href="vendor/cropper.min.css">
+<link rel="stylesheet" href="style.css">
+<script defer src="vendor/cropper.min.js"></script>
+<script defer src="model.js"></script>
+<script defer src="portable.js"></script>
+<script defer src="storage.js"></script>
+<script defer src="demo.js"></script>
+<script defer src="agent.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<div id="app"></div>
+<div id="overlay"></div>
+<div id="backdrop" aria-hidden="true"></div>
+<section class="sheet" id="preview-sheet" role="dialog" aria-modal="true" aria-label="预览" inert>
+  <header class="sheet-bar">
+    <div class="sheet-handle" aria-hidden="true"><i></i></div>
+    <div class="sheet-top-actions" id="preview-sheet-actions"></div>
+    <button class="sheet-close" type="button" aria-label="关闭预览">×</button>
+  </header>
+  <div class="sheet-inner">
+    <div id="preview-sheet-content"></div>
+  </div>
+</section>
+<dialog id="lightbox" class="lb" aria-label="照片与视频">
+  <div class="lb-bg"></div>
+  <i class="lb-bar top" aria-hidden="true"></i><i class="lb-bar bottom" aria-hidden="true"></i>
+  <header class="lb-top">
+    <span class="lb-count num"></span><strong class="lb-title"></strong><span class="grow"></span>
+    <div class="lb-zoom">
+      <button type="button" data-z="out" aria-label="缩小">−</button><span class="lb-zv num">100%</span>
+      <button type="button" data-z="in" aria-label="放大">＋</button><button type="button" data-z="fit">适应</button>
+    </div>
+    <button type="button" class="lb-btn lb-info-toggle" aria-label="信息" aria-controls="lb-info" aria-expanded="true">i</button>
+    <button type="button" class="lb-btn lightbox-close" aria-label="关闭" autofocus>×</button>
+  </header>
+  <div class="lb-stage">
+    <div class="lb-frame">
+      <div class="lb-visual">
+        <img class="lb-img" alt=""><video class="lb-video" playsinline preload="metadata"></video>
+        <p class="lb-error" hidden role="status"></p>
+        <i class="dev-flash" aria-hidden="true"></i><i class="dev-tone" aria-hidden="true"></i>
+      </div>
+    </div>
+    <div class="lb-player" aria-label="视频播放控制">
+      <button type="button" class="lp-play" aria-label="播放" aria-keyshortcuts="Space" title="播放 / 暂停（空格）" disabled></button><span class="lp-time num">0:00</span>
+      <div class="lp-bar">
+        <i class="lp-buf"></i><i class="lp-fill"></i><i class="lp-knob"></i><span class="lp-tip num"></span>
+        <input type="range" class="lp-seek" min="0" max="1000" value="0" aria-label="播放进度" disabled>
+      </div>
+      <span class="lp-dur num">0:00</span><button type="button" class="lp-mute" aria-label="静音" aria-keyshortcuts="M" title="静音（M）" aria-pressed="false" disabled>♪</button>
+    </div>
+  </div>
+  <button type="button" class="lb-nav prev" aria-label="上一件">‹</button>
+  <button type="button" class="lb-nav next" aria-label="下一件">›</button>
+  <aside class="lb-info" id="lb-info"></aside>
+  <nav class="lb-strip" aria-label="胶片条"></nav>
+  <div class="lb-notice" role="status" aria-live="polite"></div>
+</dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<noscript>请在桌面 Chrome 或 Edge 中启用 JavaScript 后打开汐迹（Tidetrace）。</noscript>
+</body>
+</html>
