@@ -928,6 +928,16 @@
       if (hoverPreview === reading) stopHoverPreview();
     }
   }
+  function hiddenPhotoFallback(label = '隐私模式已遮盖') {
+    const wrap = next('span', 'hidden-photo-fallback');
+    const img = next('img', 'photo hidden-fallback-img');
+    img.src = 'assets/sky/d-0-sunset.jpg';
+    img.alt = '';
+    img.draggable = false;
+    wrap.title = label;
+    wrap.append(img, next('span', 'hidden-fallback-pill', '✦ 隐私保护'));
+    return wrap;
+  }
   function mediaFace(ref, {cls = '', defer = null} = {}) {
     const face = next('span', 'mface ' + cls);
     face.dataset.mid = ref.id;
@@ -937,7 +947,7 @@
       return face;
     }
     if (privacy) {
-      face.append(next('span', 'fileface', '媒体已隐藏'));
+      face.append(hiddenPhotoFallback('已开启隐私模式'));
       return face;
     }
     if (ref.preview) {
@@ -1819,10 +1829,24 @@
         if (files.length > 0) toast('这里只支持添加照片文件', true);
         return;
       }
-      capture.files.push(...imgs);
-      capture.op = null;
-      paintFiles();
-      if (source === 'paste') toast('已粘贴 ' + imgs.length + ' 张照片');
+      const sig = f => [f.name || '', f.size || 0, f.lastModified || 0, f.type || ''].join('|');
+      const existing = new Set(capture.files.map(sig));
+      const fresh = [];
+      let dupes = 0;
+      for (const f of imgs) {
+        const key = sig(f);
+        if (existing.has(key)) { dupes++; continue; }
+        existing.add(key);
+        fresh.push(f);
+      }
+      if (fresh.length) {
+        capture.files.push(...fresh);
+        capture.op = null;
+        paintFiles();
+      }
+      if (dupes && fresh.length) toast('已添加 ' + fresh.length + ' 张，跳过 ' + dupes + ' 张重复照片');
+      else if (dupes) toast('已跳过 ' + dupes + ' 张重复照片');
+      else if (source === 'paste') toast('已粘贴 ' + fresh.length + ' 张照片');
     }
     paintFiles();
     upload.onchange = () => {
@@ -1855,7 +1879,14 @@
       closeOverlay();
       render();
     }, 'subtle'));
-    const wrap = block('div', floating ? 'capture-fields' : 'capture-full', area, drop, list, actions);
+    const progressBar = block('div', 'media-upload-progress capture-upload-progress',
+      block('div', 'mup-head', next('span', 'mup-label', ''), next('span', 'mup-pct num', '0%')),
+      block('div', 'mup-track', next('i', 'mup-fill')));
+    progressBar.setAttribute('role', 'progressbar');
+    progressBar.setAttribute('aria-valuemin', '0');
+    progressBar.setAttribute('aria-valuemax', '100');
+    progressBar.hidden = true;
+    const wrap = block('div', floating ? 'capture-fields' : 'capture-full', area, drop, progressBar, list, actions);
     wrap._addPastedImages = files => appendCaptureFiles(files, 'paste');
     wrap._cleanupThumbs = revokeThumbs;
     for (const type of ['dragenter', 'dragover', 'dragleave', 'drop']) wrap.addEventListener(type, e => {
@@ -1936,6 +1967,18 @@
     });
     dialog.querySelector('textarea')?.focus();
   }
+  function paintCaptureProgress(state) {
+    const bars = document.querySelectorAll('.capture-upload-progress');
+    for (const bar of bars) {
+      if (!state) { bar.hidden = true; continue; }
+      bar.hidden = false;
+      bar.classList.toggle('is-done', !!state.done);
+      bar.setAttribute('aria-valuenow', String(Math.round(state.pct)));
+      bar.querySelector('.mup-label').textContent = state.label;
+      bar.querySelector('.mup-pct').textContent = Math.round(state.pct) + '%';
+      bar.querySelector('.mup-fill').style.width = clamp(state.pct, 4, 100).toFixed(1) + '%';
+    }
+  }
   async function submitCapture(destination, source = 'quick', suppliedText) {
     return run(async () => {
       const text = suppliedText ?? capture.text;
@@ -1951,30 +1994,64 @@
       if (source === 'agent') b.sourceText = text;
       const blobs = new Map(stagedBlobs);
       let op = sameAttempt ? previous.op : operation(source === 'agent' ? '保存讲述原话' : '记一笔', {notes: repairNotes});
-      if (sameAttempt) for (const [hash, blob] of previous.blobs) blobs.set(hash, blob);
-      else {
-        if (destination) L.move(draft, b, key);
-        else b.order = L.nextOrder(draft, key);
-        for (const file of files) {
-          const staged = await P.processFile(file);
-          b.media.push(staged.ref);
-          for (const [hash, blob] of staged.blobs) blobs.set(hash, blob);
+      let dupCount = 0;
+      let creepTimer = 0;
+      try {
+        if (sameAttempt) for (const [hash, blob] of previous.blobs) blobs.set(hash, blob);
+        else {
+          if (destination) L.move(draft, b, key);
+          else b.order = L.nextOrder(draft, key);
+          const seenHashes = new Set(b.media.map(m => m.original));
+          const total = files.length;
+          for (let i = 0; i < total; i++) {
+            const file = files[i];
+            const basePct = (i / total) * 88;
+            const capPct = ((i + .85) / total) * 88;
+            let pct = Math.max(8, basePct + 8 / total);
+            paintCaptureProgress({pct, done: false, label: '正在处理照片 ' + (i + 1) + ' / ' + total + ' · ' + (file.name || '照片')});
+            clearInterval(creepTimer);
+            creepTimer = setInterval(() => {
+              if (pct < capPct) {
+                pct = Math.min(capPct, pct + Math.max(1.5, (capPct - pct) * .22));
+                paintCaptureProgress({pct, done: false, label: '正在处理照片 ' + (i + 1) + ' / ' + total + ' · ' + (file.name || '照片')});
+              }
+            }, 70);
+            const staged = await P.processFile(file);
+            clearInterval(creepTimer);
+            if (seenHashes.has(staged.ref.original)) {
+              dupCount++;
+            } else {
+              seenHashes.add(staged.ref.original);
+              b.media.push(staged.ref);
+              for (const [hash, blob] of staged.blobs) blobs.set(hash, blob);
+            }
+            paintCaptureProgress({
+              pct: ((i + 1) / total) * 90,
+              done: false,
+              label: i === total - 1 ? '正在写入档案…' : '已处理 ' + (i + 1) + ' / ' + total + ' 张照片…'
+            });
+          }
+          if (source === 'quick') capture.op = {text, destination, base: current.id, dirty, beat: L.copy(b), blobs, op};
         }
-        if (source === 'quick') capture.op = {text, destination, base: current.id, dirty, beat: L.copy(b), blobs, op};
+        draft.beats.push(b);
+        const archive = await persist(store, current, draft, blobs, op);
+        if (files.length) paintCaptureProgress({pct: 100, done: true, label: '处理完成'});
+        if (source === 'quick') {
+          draftText('');
+          capture = {text: '', files: []};
+        }
+        adopt(archive, {reset: false});
+        announce();
+        closeOverlay();
+        render();
+        const dupNote = dupCount ? '（已自动跳过 ' + dupCount + ' 张重复照片）' : '';
+        toast((destination ? '已记到 ' + L.label(L.node(model(), destination)) : '记下了 · 在收件箱') +
+          dupNote + (before ? '，工作台修改也已保存' : ''));
+        return b.id;
+      } finally {
+        clearInterval(creepTimer);
+        paintCaptureProgress(null);
       }
-      draft.beats.push(b);
-      const archive = await persist(store, current, draft, blobs, op);
-      if (source === 'quick') {
-        draftText('');
-        capture = {text: '', files: []};
-      }
-      adopt(archive, {reset: false});
-      announce();
-      closeOverlay();
-      render();
-      toast((destination ? '已记到 ' + L.label(L.node(model(), destination)) : '记下了 · 在收件箱') +
-        (before ? '，工作台修改也已保存' : ''));
-      return b.id;
     }, {write: true});
   }
 
@@ -2328,7 +2405,7 @@
       const sideDate = next('time', 'film-side-date num', b.date || '日期未填');
       const sideExcerpt = b.story.happened ? next('span', 'film-side-excerpt', b.story.happened) : null;
       card.append(
-        block('span', 'film-photo', privacy ? next('span', 'film-photo-placeholder', '媒体已隐藏') : mediaFace(ref), date),
+        block('span', 'film-photo', privacy ? hiddenPhotoFallback('已开启隐私模式') : mediaFace(ref), date),
         block('span', 'film-body', sideDate, captionEl, sideExcerpt, marksEl));
     } else {
       card.append(date, captionEl,
@@ -4142,7 +4219,11 @@
     const list = orderedIdx.map(i => rawList[i]);
 
     const orbit = next('i', 'sky-orbit');
-    const lines = block('span', 'sky-edges', orbit), trail = next('canvas', 'sky-trail');
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const meshSvg = document.createElementNS(SVG_NS, 'svg');
+    meshSvg.setAttribute('class', 'sky-self-mesh');
+    meshSvg.setAttribute('aria-hidden', 'true');
+    const lines = block('span', 'sky-edges', orbit, meshSvg), trail = next('canvas', 'sky-trail');
     for (const layer of [lines, trail]) layer.setAttribute('aria-hidden', 'true');
     const grid = block('div', 'star-links', lines);
     const peekBody = next('div', 'peek-body');
@@ -4151,7 +4232,8 @@
     const scroll = block('div', 'sky-scroll', grid);
     const viewport = block('div', 'sky-viewport', trail, scroll, peek);
     const wrap = block('div', 'star-map', viewport);
-    let active, hovered, focus, pinned = null, peekTimer = 0, leavePeekTimer = 0, pinTimer = 0, drag, skipClick, resetRaf = 0;
+    let active, hovered, focus, pinned = null, selfActive = false, selfHovered = false, selfPinned = false;
+    let peekTimer = 0, leavePeekTimer = 0, pinTimer = 0, drag, skipClick, resetRaf = 0;
     let width = 0, height = 0;
     const field = {left: 0, top: 0, right: 0, bottom: 0};
     const slotId = current.slotId;
@@ -4215,6 +4297,208 @@
       return {id: person.id, rank, seed, cat: star.dataset.cat, el: star, x: 0, y: 0, baseX: 0, baseY: 0, radius: 24};
     });
 
+    // 角落「我自己」常明星：不进人物名录、不进事件标签，选中时以曲线星网织连所有人。
+    const selfData = selfProfile();
+    const selfEl = next('button', 'sky-node is-self-star');
+    selfEl.type = 'button';
+    selfEl.dataset.self = '1';
+    const selfName = selfData.name.trim() || '我';
+    selfEl.setAttribute('aria-label', selfName + '（我自己）· 悬停或点击点亮全域星网');
+    const selfStarEl = block('span', 'sky-star is-self-core',
+      next('i', 'star-halo'),
+      next('i', 'star-ripple r1'),
+      next('i', 'star-ripple r2'),
+      next('i', 'star-flare'),
+      next('i', 'star-core'));
+    const selfDisc = block('span', 'sky-disc', selfStarEl);
+    selfDisc.setAttribute('aria-hidden', 'true');
+    selfEl.append(selfDisc, next('span', 'sky-name', selfName));
+    selfEl.style.setProperty('--s', '9.2px');
+    selfEl.style.setProperty('--tw', '2.5s');
+    selfEl.style.setProperty('--twd', '-0.6s');
+    grid.append(selfEl);
+    const selfStar = {el: selfEl, x: 0, y: 0, baseX: 0, baseY: 0, radius: 28};
+
+    function renderSelfMesh() {
+      const gw = grid.clientWidth, gh = grid.offsetHeight;
+      if (!gw || !gh || !stars.length) { meshSvg.replaceChildren(); return; }
+      meshSvg.setAttribute('viewBox', '0 0 ' + gw + ' ' + gh);
+      const frag = document.createDocumentFragment();
+      const added = new Set();
+      const addCurve = (ax, ay, bx, by, bend, cls) => {
+        const dx = bx - ax, dy = by - ay, dist = Math.hypot(dx, dy);
+        if (dist < 4) return;
+        const mx = (ax + bx) * .5, my = (ay + by) * .5;
+        const nx = -dy / dist, ny = dx / dist;
+        const cx = mx + nx * bend, cy = my + ny * bend;
+        const path = document.createElementNS(SVG_NS, 'path');
+        path.setAttribute('class', cls);
+        path.setAttribute('d', 'M ' + ax.toFixed(1) + ' ' + ay.toFixed(1) + ' Q ' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1));
+        frag.append(path);
+      };
+      // 1. 从角落「我」延伸出的柔和弧形母丝，接入星团外缘/核心枢纽星（非放射状直线）
+      const byDistToSelf = stars.map((s, idx) => ({idx, d: Math.hypot(s.x - selfStar.x, s.y - selfStar.y)}))
+        .sort((a, b) => a.d - b.d);
+      const anchorCount = Math.min(stars.length, Math.max(3, Math.min(5, Math.ceil(stars.length * .4))));
+      const anchors = new Set();
+      for (let k = 0; k < byDistToSelf.length && anchors.size < anchorCount; k++) {
+        if (k < 2 || k % 2 === 0 || anchors.size < 3) anchors.add(byDistToSelf[k].idx);
+      }
+      let aOrder = 0;
+      for (const idx of anchors) {
+        const target = stars[idx];
+        const dist = Math.hypot(target.x - selfStar.x, target.y - selfStar.y);
+        const dir = aOrder % 2 === 0 ? 1 : -1;
+        const bend = clamp(dist * .22, 24, 96) * dir;
+        addCurve(selfStar.x, selfStar.y, target.x, target.y, bend, 'mesh-arc is-root');
+        aOrder++;
+      }
+      // 2. 星团内部织网：保留所有共同瞬间边 + 为每颗星补连最近 2 颗邻星，织成流畅曲线星网
+      const pairKey = (i, j) => i < j ? i + ':' + j : j + ':' + i;
+      for (const e of edges) {
+        const key = pairKey(e.i, e.j);
+        if (added.has(key)) continue;
+        added.add(key);
+        const a = stars[e.i], b = stars[e.j];
+        const dist = Math.hypot(b.x - a.x, b.y - a.y);
+        const sign = ((e.i + e.j) % 2 === 0 ? 1 : -1);
+        addCurve(a.x, a.y, b.x, b.y, clamp(dist * .16, 14, 52) * sign, 'mesh-arc is-co');
+      }
+      for (let i = 0; i < stars.length; i++) {
+        const nearest = stars.map((s, j) => ({j, d: i === j ? Infinity : Math.hypot(s.x - stars[i].x, s.y - stars[i].y)}))
+          .sort((a, b) => a.d - b.d).slice(0, 2);
+        for (const {j, d} of nearest) {
+          if (!Number.isFinite(d)) continue;
+          const key = pairKey(i, j);
+          if (added.has(key)) continue;
+          added.add(key);
+          const a = stars[i], b = stars[j];
+          const sign = ((i * 3 + j) % 2 === 0 ? 1 : -1);
+          addCurve(a.x, a.y, b.x, b.y, clamp(d * .18, 12, 46) * sign, 'mesh-arc is-web');
+        }
+      }
+      meshSvg.replaceChildren(frag);
+    }
+
+    function skySelfPeek(onClose) {
+      const d = model(), s = selfProfile(d), c = counts(d);
+      const displayName = s.name.trim() || '我自己';
+      const selfAvatarObj = {name: displayName, avatar: s.avatar};
+      const editBtn = !readonly() ? btn('编辑我的资料 →', () => { hidePeek(true); openSelfEditor(); }, 'subtle tiny m-pk-go') : null;
+      if (isMobileView()) {
+        const close = next('button', 'm-pk-x', '×');
+        close.type = 'button';
+        close.setAttribute('aria-label', '收起速览');
+        close.addEventListener('click', e => { e.stopPropagation(); onClose?.(); });
+        const av = avatar(selfAvatarObj, 'm-pk-av');
+        av.setAttribute('aria-hidden', 'true');
+        return [
+          close,
+          block('div', 'm-pk-h', av,
+            block('div', 'm-pk-t', next('strong', '', displayName), next('em', '', '档案主人 · 我自己')),
+            block('div', 'm-pk-n', next('i', 'num', String(c.beats)), '个瞬间')),
+          p(s.bio.trim() || '记在这里的每一个瞬间，都有我的参与。', 'm-pk-q'),
+          s.birthday && p('生日 · ' + s.birthday, 'm-pk-k'),
+          editBtn
+        ].filter(Boolean);
+      }
+      return [
+        block('div', 'peek-head', avatar(selfAvatarObj, 'peek-avatar'), block('div', 'peek-title',
+          next('strong', '', displayName), next('span', '', '档案主人 · 我自己'))),
+        next('p', 'peek-quote' + (s.bio.trim() ? '' : ' empty'), s.bio.trim() || '记在这里的每一个瞬间，都有我的参与。'),
+        block('p', 'peek-count', next('b', 'num', c.acts), ' 幕 · ', next('b', 'num', c.beats), ' 个瞬间 · ', next('b', 'num', c.persons), ' 位同行者'),
+        s.birthday && p('生日：' + s.birthday, 'peek-hint'),
+        editBtn
+      ].filter(Boolean);
+    }
+
+    function positionSelfPeek(glide = false) {
+      const [x, y] = point(selfStar);
+      const gap = 46, vw = viewport.clientWidth, vh = viewport.clientHeight;
+      const side = x + gap + peek.offsetWidth > vw - 12 ? x - gap - peek.offsetWidth : x + gap;
+      const px = Math.max(18, Math.min(side, vw - peek.offsetWidth - 18));
+      const py = Math.max(76, Math.min(y - peek.offsetHeight * .2, vh - peek.offsetHeight - 28));
+      peek.classList.toggle('gliding', glide && !isReduced());
+      peek.style.translate = px.toFixed(1) + 'px ' + py.toFixed(1) + 'px';
+      peek.classList.toggle('from-left', side < x);
+    }
+
+    function activateSelf(on) {
+      if (selfActive === on) return;
+      selfActive = on;
+      selfEl.classList.toggle('active', on);
+      lines.classList.toggle('self-mesh-on', on);
+      if (on) {
+        active = undefined;
+        lines.classList.remove('focusing');
+        for (const edge of edges) edge.el.classList.remove('on');
+        for (const s of stars) {
+          s.el.classList.remove('active', 'neighbor', 'dim');
+          s.el.classList.add('self-linked');
+        }
+      } else {
+        for (const s of stars) s.el.classList.remove('self-linked');
+      }
+    }
+
+    function inspectSelf(delay = 0) {
+      clearTimeout(peekTimer);
+      clearTimeout(leavePeekTimer);
+      peekTimer = leavePeekTimer = 0;
+      activateSelf(true);
+      const wasVisible = peek.classList.contains('on');
+      const show = () => {
+        peekTimer = 0;
+        shownPeekIndex = -2;
+        peekBody.replaceChildren(...skySelfPeek(() => {
+          selfPinned = false;
+          activateSelf(false);
+          hidePeek(true);
+        }));
+        peek.classList.add('is-self-peek');
+        positionSelfPeek(wasVisible);
+        peek.classList.add('on');
+      };
+      if (wasVisible || !delay || isReduced()) show();
+      else peekTimer = setTimeout(show, delay);
+    }
+
+    selfEl.addEventListener('pointerenter', e => {
+      if (e.pointerType === 'touch' || drag) return;
+      selfHovered = true;
+      inspectSelf(70);
+    });
+    selfEl.addEventListener('pointerleave', () => {
+      selfHovered = false;
+      if (!selfPinned && !drag) {
+        activateSelf(false);
+        inspect(focus);
+      }
+    });
+    selfEl.addEventListener('focus', () => {
+      if (!selfEl.matches(':focus-visible')) return;
+      inspectSelf(0);
+    });
+    selfEl.addEventListener('blur', () => {
+      if (!selfPinned && !selfHovered) {
+        activateSelf(false);
+        inspect(hovered, 90);
+      }
+    });
+    selfEl.addEventListener('click', e => {
+      e.stopPropagation();
+      if (selfPinned) {
+        selfPinned = false;
+        activateSelf(false);
+        hidePeek(true);
+      } else {
+        pinned = null;
+        clearTimeout(pinTimer);
+        selfPinned = true;
+        inspectSelf(0);
+      }
+    });
+
     function syncCategoryEdges(cat) {
       for (const edge of edges) {
         const match = !cat || stars[edge.i].cat === cat || stars[edge.j].cat === cat;
@@ -4230,8 +4514,13 @@
         el.style.width = Math.hypot(dx, dy) + 'px';
         el.style.transform = 'translate3d(' + a.x + 'px,' + a.y + 'px,0) rotate(' + Math.atan2(dy, dx) + 'rad)';
       }
+      renderSelfMesh();
     }
     function activate(i) {
+      if (i !== undefined && selfActive) {
+        selfPinned = false;
+        activateSelf(false);
+      }
       if (active === i) return;
       active = i;
       stars.forEach(({el}, index) => {
@@ -4249,7 +4538,7 @@
       peekTimer = leavePeekTimer = 0;
       const doHide = () => {
         leavePeekTimer = 0;
-        peek.classList.remove('on', 'gliding');
+        peek.classList.remove('on', 'gliding', 'is-self-peek');
         if (focus !== undefined) stars[focus]?.el.removeAttribute('aria-describedby');
       };
       if (immediate || !peek.classList.contains('on')) doHide();
@@ -4571,9 +4860,12 @@
     });
     viewport.addEventListener('pointerdown', e => {
       if (isMobileView() && e.target.closest('.sky-peek')) return;
-      if (pinned !== null && !e.target.closest('.sky-node')) {
+      if (e.target.closest('.sky-peek button')) return;
+      if ((pinned !== null || selfPinned) && !e.target.closest('.sky-node')) {
         pinned = null;
+        selfPinned = false;
         clearTimeout(pinTimer);
+        activateSelf(false);
         inspect(undefined);
       }
     });
@@ -4587,7 +4879,9 @@
       }
       if (event.key === 'Escape') {
         pinned = null;
+        selfPinned = false;
         clearTimeout(pinTimer);
+        activateSelf(false);
         if (peekTimer || peek.classList.contains('on')) {
           hidePeek(true);
           activate(undefined);
@@ -4686,12 +4980,19 @@
           const [dx, dy] = positions.get(star.id) || [0, 0];
           setPosition(star, star.baseX + dx * width, star.baseY + dy * height);
         });
+        // 角落「我自己」常明星：桌面右上安全空域，手机左上图例下方，避免遮挡「调整排布」按钮
+        selfStar.baseX = selfStar.x = wide ? Math.max(field.left + 120, field.right - 96) : 52;
+        selfStar.baseY = selfStar.y = wide ? Math.max(field.top + 114, 118) : Math.max(headingBottom + 48, 184);
+        selfStar.el.style.left = selfStar.x.toFixed(1) + 'px';
+        selfStar.el.style.top = selfStar.y.toFixed(1) + 'px';
+        selfStar.el.style.translate = '0px 0px';
         if (drag) {
           const star = stars[drag.i];
           Object.assign(drag, {x: drag.lastX, y: drag.lastY + scroll.scrollTop, baseX: star.x, baseY: star.y});
         }
         edgeLayer();
-        if (active !== undefined && peek.classList.contains('on')) positionPeek(active);
+        if (selfActive && peek.classList.contains('on')) positionSelfPeek();
+        else if (active !== undefined && peek.classList.contains('on')) positionPeek(active);
         if (focusId && !didFocusDeepLink) {
           didFocusDeepLink = true;
           const targetIdx = stars.findIndex(s => s.id === focusId);
@@ -4841,6 +5142,7 @@
     if (rail) rail.setAttribute('aria-label', '展区索引');
     const select = (nextGroup, nextFilter) => {
       writePref('lifeline.memorial', nextGroup + '/' + nextFilter);
+      scrollTo(0, 0);
       render();
       if (!isReduced()) requestAnimationFrame(() => {
         const g = app.querySelector('.memorial-gallery');
@@ -5040,15 +5342,42 @@
             panels.push(panel);
             hs.append(panel);
           });
-          // 滚轮纵向转横向浏览分幕展墙
-          hs.addEventListener('wheel', e => {
-            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
-              e.preventDefault();
-              hs.scrollLeft += e.deltaY * 1.15;
+          // 滚轮纵向转横向浏览分幕展墙：RAF 惯性目标平滑，杜绝 scroll-snap / CSS smooth 导致的逐格卡顿
+          let wheelTarget = hs.scrollLeft, wheelRaf = 0;
+          const stopWheelInertia = () => {
+            if (wheelRaf) { cancelAnimationFrame(wheelRaf); wheelRaf = 0; }
+            wheelTarget = hs.scrollLeft;
+          };
+          const tickWheel = () => {
+            wheelRaf = 0;
+            const maxLeft = Math.max(0, hs.scrollWidth - hs.clientWidth);
+            wheelTarget = clamp(wheelTarget, 0, maxLeft);
+            const diff = wheelTarget - hs.scrollLeft;
+            if (Math.abs(diff) < .6) {
+              hs.scrollLeft = wheelTarget;
+              return;
             }
+            hs.scrollLeft += diff * .22;
+            wheelRaf = requestAnimationFrame(tickWheel);
+          };
+          hs.addEventListener('pointerdown', stopWheelInertia, {passive: true});
+          hs.addEventListener('wheel', e => {
+            if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) { stopWheelInertia(); return; }
+            e.preventDefault();
+            const delta = e.deltaMode === 1 ? e.deltaY * 36 : e.deltaMode === 2 ? e.deltaY * hs.clientWidth * .85 : e.deltaY;
+            const maxLeft = Math.max(0, hs.scrollWidth - hs.clientWidth);
+            if (isReduced()) {
+              hs.scrollLeft = clamp(hs.scrollLeft + delta * 1.25, 0, maxLeft);
+              wheelTarget = hs.scrollLeft;
+              return;
+            }
+            if (!wheelRaf) wheelTarget = hs.scrollLeft;
+            wheelTarget = clamp(wheelTarget + delta * 1.35, 0, maxLeft);
+            if (!wheelRaf) wheelRaf = requestAnimationFrame(tickWheel);
           }, {passive: false});
           const jumpBtns = wallGroups.map((g, gi) => {
             const jb = btn(g.short, () => {
+              stopWheelInertia();
               panels[gi]?.scrollIntoView({behavior: isReduced() ? 'auto' : 'smooth', inline: 'start', block: 'nearest'});
               for (const b of jumpBtns) b.classList.toggle('on', b === jb);
             }, 'mmw-tab' + (gi === 0 ? ' on' : ''));
@@ -7246,6 +7575,8 @@
     };
     paintMediaUploadProgress(id);
     let creepTimer = 0;
+    const existingHashes = new Set((findBeat(model(), id)?.media || []).map(m => m.original));
+    let dupCount = 0;
     const staged = await run(async () => {
       const items = [];
       const total = accepted.length;
@@ -7268,20 +7599,29 @@
             paintMediaUploadProgress(id);
           }
         }, 70);
-        try { items.push(await P.processFile(file, kind || mediaKind(file))); }
+        try {
+          const processed = await P.processFile(file, kind || mediaKind(file));
+          if (existingHashes.has(processed.ref.original)) {
+            dupCount++;
+          } else {
+            existingHashes.add(processed.ref.original);
+            items.push(processed);
+          }
+        }
         catch (e) { skipped.push('「' + file.name + '」没有加入，' + reason(e)); }
         finally { clearInterval(creepTimer); }
         mediaUploadState = {
           beatId: id,
           pct: ((i + 1) / total) * 100,
           done: i === total - 1,
-          label: i === total - 1 ? '上传完成 · 已处理 ' + items.length + ' / ' + total + ' 个文件' :
+          label: i === total - 1 ? '上传完成 · 已加入 ' + items.length + ' / ' + total + ' 个文件' :
             '已处理 ' + (i + 1) + ' / ' + total + ' 个文件…'
         };
         paintMediaUploadProgress(id);
       }
       return items;
     }, {write: true});
+    if (dupCount > 0) skipped.push('已跳过 ' + dupCount + ' 张重复照片');
     clearInterval(creepTimer);
     if (!staged || current?.slotId !== slot || readonly() || !findBeat(model(), id)) {
       mediaUploadState = null;
@@ -7366,7 +7706,7 @@
       }, true, offset === 'cover' ? '设为封面' : '调整媒体顺序');
       const media = block('span', 'mt-media', index >= 0 ?
         mediaButton(ref, 'mt-open', ref.caption || L.label(b), origin => openLightbox(items, index, origin)) :
-        visual && !ref.visible ? next('span', 'fileface mt-placeholder', '媒体已隐藏') : mediaFace(ref));
+        visual && !ref.visible ? hiddenPhotoFallback('这张照片已隐藏') : mediaFace(ref));
       const cell = block('figure', 'media-cell mtile' + (i === 0 ? ' is-cover' : '') + (ref.visible ? '' : ' is-hidden'),
         media, i === 0 && next('span', 'cover-badge', '封面'), !ref.visible && next('span', 'hidden-mark', '已隐藏'));
       cell.dataset.kind = isVideo(ref) ? 'video' : ref.kind === 'photo' ? 'photo' : 'file';
@@ -7460,6 +7800,23 @@
         ar: clamp(parseFloat(el.dataset.ar) || (el.dataset.kind === 'video' ? 1.6 : 1.33), .50, 2.2),
         padW: 10
       }));
+      // 多图（尤其 5+ 张竖屏照片 / 9 宫格竖图）改用清爽等比矩阵排版，避免封面锚定造成大量挤压与参差空洞。
+      const portraitCount = items.filter(it => it.kind === 'photo' && it.ar < .95).length;
+      const mostlyPortrait = portraitCount >= Math.ceil(items.length * .55);
+      if (items.length >= 5 && (mostlyPortrait || items.length >= 7)) {
+        grid.classList.remove('is-anchored');
+        grid.classList.add('is-portrait-grid');
+        grid.classList.toggle('is-portrait-cells', mostlyPortrait);
+        grid.style.height = '';
+        for (const it of items) {
+          it.el.style.left = '';
+          it.el.style.top = '';
+          it.el.style.width = '';
+          it.el.style.removeProperty('--mt-h');
+        }
+        return;
+      }
+      grid.classList.remove('is-portrait-grid', 'is-portrait-cells');
       if (items.length === 1) {
         const cov = items[0];
         const maxH = cov.ar < .92 ? 300 : 280;
@@ -8784,6 +9141,80 @@
     control.append(track, label);
     return control;
   }
+  function selfProfile(d = model()) {
+    const s = d?.meta?.self;
+    return {
+      name: typeof s?.name === 'string' ? s.name : '',
+      bio: typeof s?.bio === 'string' ? s.bio : '',
+      birthday: typeof s?.birthday === 'string' ? s.birthday : '',
+      avatar: s?.avatar ? L.copy(s.avatar) : null
+    };
+  }
+  function openSelfEditor() {
+    if (readonly()) return;
+    const record = selfProfile();
+    const uploaded = new Map();
+    const load = hash => uploaded.has(hash) ? Promise.resolve(uploaded.get(hash)) : mediaBlob(hash);
+    const avatarFile = fileInput(false, 'image/*');
+    avatarFile.hidden = true;
+    const avatarWrap = next('div', 'self-ed-av');
+    const avatarStatus = p('', 'muted sm');
+    const removeBtn = btn('移除头像', () => {
+      record.avatar = null;
+      uploaded.clear();
+      paintAvatar();
+    }, 'subtle tiny');
+    function paintAvatar() {
+      const face = avatar({name: record.name.trim() || '我', avatar: record.avatar}, 'self-av-lg', load);
+      avatarWrap.replaceChildren(face);
+      removeBtn.hidden = !record.avatar;
+      avatarStatus.textContent = record.avatar ? '已设置头像' : '未设置头像，将用首字印记展示';
+    }
+    avatarFile.addEventListener('change', async () => {
+      const file = avatarFile.files?.[0];
+      avatarFile.value = '';
+      if (!file || busy) return;
+      avatarStatus.textContent = '正在处理照片…';
+      try {
+        const {ref, blobs} = await P.processFile(file, 'photo');
+        record.avatar = ref;
+        uploaded.clear();
+        for (const [h, blob] of blobs) uploaded.set(h, blob);
+        paintAvatar();
+      } catch (e) {
+        avatarStatus.textContent = '照片处理失败：' + reason(e);
+      }
+    });
+    paintAvatar();
+    const nameField = field('我的名字 / 称呼', record.name, v => { record.name = v; paintAvatar(); }, {maxLength: 40, placeholder: '例如：苏屿 / 我自己'});
+    const birthField = field('生日（选填）', record.birthday, v => { record.birthday = v; }, {maxLength: 30, placeholder: '例如：1992-05-14 或 5月14日'});
+    const bioField = field('一句话介绍自己（选填）', record.bio, v => { record.bio = v; }, {area: true, rows: 3, maxLength: 240, placeholder: '写一句给未来回看时的自己…'});
+    const saveSelf = () => {
+      for (const [h, blob] of uploaded) stagedBlobs.set(h, blob);
+      deskEdit(d => {
+        d.meta.self = {
+          name: record.name.trim(),
+          bio: record.bio.trim(),
+          birthday: record.birthday.trim(),
+          avatar: record.avatar ? L.copy(record.avatar) : null
+        };
+      }, {structural: true, label: '更新「我自己」资料'});
+      closeOverlay();
+      render(true);
+      toast('已更新我的资料');
+    };
+    const body = block('div', 'self-editor',
+      block('div', 'self-ed-head',
+        avatarWrap,
+        block('div', 'self-ed-av-acts',
+          block('div', 'actions', btn('选择头像', () => avatarFile.click(), 'subtle tiny'), removeBtn),
+          avatarStatus)),
+      nameField, birthField, bioField,
+      p('这份资料属于档案主人本人，只显示在「06 档案」与「04 星图」角落常明星，不会出现在人物名录或事件人物标签里。', 'muted sm'),
+      block('div', 'actions self-ed-foot', btn('取消', closeOverlay, 'subtle'), btn('保存资料', saveSelf, 'primary')),
+      avatarFile);
+    openPanel('我的资料（我自己）', body, {cls: 'self-dialog', onSave: saveSelf});
+  }
   function archivePage() {
     const d = model(), c = counts(d), ro = readonly();
     const last = readPref(exportKey());
@@ -8832,6 +9263,23 @@
             '导出一份 ZIP 存到别处，可以在原档案文件夹遗失时恢复。', 'muted')),
         btn('现在导出 ZIP', () => exportZip(), 'primary')),
       block('div', 'ar-grid',
+      (() => {
+        const s = selfProfile(d);
+        const displayName = s.name.trim() || '我自己';
+        const selfAv = avatar({name: displayName, avatar: s.avatar}, 'ar-self-av');
+        return block('section', 'panel ar-card ar-self-card',
+          block('div', 'ar-self-top',
+            selfAv,
+            block('div', 'ar-self-id',
+              next('span', 'ar-self-tag', '档案主人 · 角落常明星'),
+              h(displayName, 2),
+              p(s.bio.trim() || '记在这里的每一个瞬间，都有我的参与。', 'muted'),
+              s.birthday && p('生日 · ' + s.birthday, 'muted sm'))),
+          block('div', 'actions',
+            !ro && btn('编辑我的资料', openSelfEditor, 'primary'),
+            link('在星图里看我 →', 'starmap', 'button subtle')),
+          p('不出现在人物名录与事件标签里；在「04 星图」角落常明，选中后以星网连起所有同行者。', 'muted'));
+      })(),
       block('section', 'panel ar-card', h('状态', 2),
         block('dl', 'facts', ...fact('存放位置', where), next('dt', '', '最近保存'), saved,
           ...fact('版本', '#' + current.seq), ...fact('上次导出', last ? timeText(last) : '从未导出'),
@@ -9922,8 +10370,8 @@
     return page;
   }
   let started = false, welcomeIntro = false, renderedViewRoute, renderedSlot, leaveTimer = 0;
-  // 返回时回到离开前位置的列表类路由：时间线长卷、人物名录、纪念馆。
-  const rememberedRoutes = new Set(['', 'timeline', 'people', 'memorial']);
+  // 返回时回到离开前位置的列表类路由：时间线长卷、人物名录（纪念馆每次进入自动回到顶部）。
+  const rememberedRoutes = new Set(['', 'timeline', 'people']);
   const skyViewRoute = (route, id) => {
     if (!current) return route === 'rescue' && db ? 'rescue' : welcomeSky;
     if (welcomeIntro && route === 'welcome') return welcomeSky;
