@@ -4,6 +4,7 @@
   const L = Lifeline, P = LifelinePortable, S = LifelineStorage, A = LifelineAgent, M = globalThis.TidetraceMobile;
   const isMobileView = () => !!M?.isMobile?.();
   let mobileDeskTab = 'inbox', mobileDeskEditing = false, mobileOutlineEdit = false, mobileInspOpen = false, mobileStarEdit = false;
+  let mobileOlSel = '', mobileOlPick = false, mobileOlOpen = new Set();
   const app = document.getElementById('app'), overlay = document.getElementById('overlay');
   const sheet = document.getElementById('preview-sheet'), sheetContent = document.getElementById('preview-sheet-content');
   const sheetActions = document.getElementById('preview-sheet-actions');
@@ -2041,12 +2042,16 @@
     }
     return wrap;
   }
-  function mobileDemoStrip() {
-    if (!data?.meta.fictional || readonly()) return null;
+  function mobileDemoStrip(view = '') {
+    if (!data?.meta.fictional || readonly() || view === 'starmap') return null;
     return block('div', 'm-demo-strip',
       next('span', '', '虚构示例 · 可自由体验'),
-      btn('进入我的时间线', () => newArchive(), 'demo-enter-btn', '新建空白档案，开启属于你的时间线'));
+      btn('进入我的时间线 →', () => newArchive(), 'm-demo-go', '新建空白档案，开启属于你的时间线'));
   }
+  const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
+  const roman = n => ROMAN[n - 1] || String(n);
+  const M_CAT_COLORS = {亲人: '#f4c27a', 同学: '#e9dc8e', 朋友: '#f0b98f', TA: '#ff9eb5', 良师: '#b9a6f2', 老师: '#b9a6f2', 毛孩子: '#9fdcc0', 同事: '#9fc6ff', 邻居: '#c9e6a0'};
+  const mobileCatColor = cat => starCategoryColor(cat) || M_CAT_COLORS[cat] || '#f1cf98';
   function mobileTopBar(view, {deskItem = null, onDeskBack = null, onToggleInsp = null} = {}) {
     const [route = '', id = ''] = pathParts();
     const icons = M?.ICONS;
@@ -2069,17 +2074,20 @@
       const person = model()?.persons?.find(x => x.id === id);
       center.append(next('h2', 'm-top-title', person ? person.name : '人物'));
     } else if (view === '' || view === 'memorial' || route === '' || route === 'timeline' || route === 'memorial') {
-      const brand = link('汐迹', '', 'm-top-brand');
-      left.append(brand);
+      left.append(link('汐迹', '', 'm-top-brand'));
       center.append(mobileSeg([['timeline', '时间线'], ['memorial', '纪念馆']],
         view === 'memorial' ? 'memorial' : 'timeline',
         val => go(val === 'memorial' ? 'memorial' : '')));
     } else if (view === 'desk') {
+      left.append(link('汐迹', '', 'm-top-brand'));
       if (mobileDeskTab === 'outline' && !readonly()) {
-        left.append(btn(mobileOutlineEdit ? '完成' : '调序', () => {
+        right.append(btn(mobileOutlineEdit ? '完成' : '调序', () => {
           mobileOutlineEdit = !mobileOutlineEdit;
+          mobileOlSel = '';
+          mobileOlPick = false;
+          mobileOlOpen = new Set();
           render(true);
-        }, 'm-text-btn'));
+        }, 'm-tb-act' + (mobileOutlineEdit ? ' on' : '')));
       }
       center.append(mobileSeg([['inbox', '收件箱'], ['outline', '大纲']], mobileDeskTab, val => {
         mobileDeskTab = val;
@@ -2090,14 +2098,20 @@
         render(true);
       }));
     } else if (view === 'people' || view === 'starmap') {
+      left.append(link('汐迹', '', 'm-top-brand'));
       center.append(mobileSeg([['people', '名录'], ['starmap', '星图']],
         view === 'starmap' ? 'starmap' : 'people',
         val => go(val)));
+    } else if (view === 'archive') {
+      left.append(link('汐迹', '', 'm-top-brand'));
+      const seg = mobileSeg([['archive', '档案与设置']], 'archive', () => {});
+      seg.firstChild.classList.add('solo');
+      center.append(seg);
     } else {
-      center.append(next('h2', 'm-top-title', view === 'archive' ? '档案' : (data?.meta.title || '汐迹')));
+      center.append(next('h2', 'm-top-title', data?.meta.title || '汐迹'));
     }
 
-    if (!(view === 'desk' && mobileDeskEditing)) {
+    if (!(view === 'desk' && (mobileDeskEditing || (mobileDeskTab === 'outline' && !readonly())))) {
       const eyeBtn = next('button', 'm-icon-btn' + (privacy ? ' is-active' : ''));
       eyeBtn.type = 'button';
       eyeBtn.setAttribute('aria-label', privacy ? '显示照片' : '隐藏照片');
@@ -2111,7 +2125,9 @@
       right.append(eyeBtn, dotLink);
     }
 
-    return block('header', 'm-topbar', left, center, right);
+    const feather = next('i', 'm-feather-t');
+    feather.setAttribute('aria-hidden', 'true');
+    return block('header', 'm-topbar', feather, left, center, right);
   }
   function mobileTabBar(view, total = L.children(model(), 'inbox').length) {
     const icons = M?.ICONS;
@@ -2126,7 +2142,10 @@
       if (active) b.setAttribute('aria-current', 'page');
       if (iconFn) b.append(iconFn());
       b.append(next('span', '', label));
-      if (badgeCount > 0) b.append(next('span', 'm-tab-badge num', badgeCount > 99 ? '99+' : String(badgeCount)));
+      if (badgeCount > 0) {
+        b.append(next('span', 'm-tab-badge num', badgeCount > 99 ? '99+' : String(badgeCount)));
+        b.setAttribute('aria-label', label + '，' + badgeCount + ' 条待归位');
+      }
       b.addEventListener('click', onClick);
       return b;
     };
@@ -2138,7 +2157,9 @@
     plusBtn.append(icons ? icons.plus() : next('span', '', '＋'));
     plusBtn.addEventListener('click', () => { if (!readonly()) openCapture(); });
 
-    const navEl = block('nav', 'm-tabbar',
+    const featherB = next('i', 'm-feather-b');
+    featherB.setAttribute('aria-hidden', 'true');
+    const navEl = block('nav', 'm-tabbar', featherB,
       makeTab('时光', isTime, icons?.time, () => go('')),
       makeTab('事件', isEvents, icons?.events, () => {
         mobileDeskEditing = false;
@@ -2154,7 +2175,7 @@
   }
   function shell(body, view = '') {
     const total = L.children(model(), 'inbox').length;
-    const demoStrip = mobileDemoStrip();
+    const demoStrip = mobileDemoStrip(view);
     return block('div', 'shell' + (demoStrip ? ' has-demo-strip' : ''),
       header(), mobileTopBar(view), demoStrip, nav(view, total),
       block('main', 'main ' + (view ? view + '-main' : 'timeline-main'),
@@ -3337,7 +3358,8 @@
     const hero = block('header', 'm-tl-hero',
       p('人生记录本', 'm-tl-eyebrow'),
       h(d.meta.title || '我的人生记录本', 1),
-      p((yearSpan ? yearSpan + ' · ' : '') + acts.length + ' 幕 · ' + placedBeats.length + ' 个瞬间', 'm-tl-sub'));
+      block('div', 'm-tl-sub', yearSpan && next('i', 'm-tl-span num', yearSpan),
+        next('span', '', acts.length + ' 幕 · ' + placedBeats.length + ' 个瞬间')));
 
     const hasTimeline = acts.length > 0 || selections.length > 0;
     if (!hasTimeline) {
@@ -3371,11 +3393,14 @@
 
       const stickyHead = next('button', 'm-act-sticky');
       stickyHead.type = 'button';
+      const ys = a.start ? a.start.slice(0, 4) + (a.end ? '—' + a.end.slice(0, 4) : '—') : '';
       stickyHead.append(
-        next('span', 'm-act-no num', chapterName(i + 1)),
+        block('span', 'm-act-no', next('i', 'num', roman(i + 1))),
         block('span', 'm-act-meta',
-          next('strong', '', L.label(a)),
-          next('small', 'num', actSpan(a) + ' · ' + actBeats.length + ' 个瞬间')));
+          next('small', '', chapterName(i + 1)),
+          next('strong', '', L.label(a))),
+        block('span', 'm-act-y', ys && next('i', 'num', ys), next('em', '', actBeats.length + ' 个瞬间')));
+      stickyHead.setAttribute('aria-label', chapterName(i + 1) + ' ' + L.label(a) + ' · ' + actSpan(a) + ' · ' + actBeats.length + ' 个瞬间');
       stickyHead.addEventListener('click', () => previewAct(a, actBeats, i + 1));
 
       const overlapStrip = overlaps.length ? block('div', 'm-overlap-strip',
@@ -3431,8 +3456,17 @@
       p('时光长卷已到此处 · 去看看一路同行的人'),
       btn('进入人物星图 →', () => go('starmap'), 'primary'));
 
+    const tickCount = Math.min(sortedYears.length, 7);
+    const ticks = Array.from({length: tickCount}, (_, k) => {
+      const ratio = tickCount > 1 ? k / (tickCount - 1) : 0;
+      const year = sortedYears[Math.round(ratio * (sortedYears.length - 1))];
+      const tick = next('span', 'm-scrub-y num', year);
+      tick.style.setProperty('--p', ratio.toFixed(4));
+      tick.setAttribute('aria-hidden', 'true');
+      return tick;
+    });
     const scrubber = sortedYears.length > 1 ? block('div', 'm-scrubber',
-      block('div', 'm-scrub-track', next('i', 'm-scrub-thumb')),
+      block('div', 'm-scrub-track', next('i', 'm-scrub-thumb')), ...ticks,
       next('span', 'm-scrub-bubble num', sortedYears[0])) : null;
     if (scrubber) scrubber.setAttribute('aria-label', '年份快速定位');
 
@@ -3442,9 +3476,26 @@
         const anchor = root.querySelector('[data-year="' + CSS.escape(year) + '"]');
         if (anchor) anchor.scrollIntoView({behavior: 'auto', block: 'start'});
       });
+      const thumb = scrubber?.querySelector('.m-scrub-thumb');
+      let raf = 0;
+      const follow = () => {
+        raf = 0;
+        if (!scrubber || scrubber.classList.contains('scrubbing')) return;
+        const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+        const ratio = clamp(scrollY / max, 0, 1);
+        if (thumb) thumb.style.top = (ratio * 100).toFixed(1) + '%';
+        let best = null;
+        for (const t of ticks) {
+          const dist = Math.abs(Number(t.style.getPropertyValue('--p')) - ratio);
+          if (!best || dist < best[1]) best = [t, dist];
+        }
+        for (const t of ticks) t.classList.toggle('on', t === best?.[0]);
+      };
+      const onScroll = () => { if (!raf) raf = requestAnimationFrame(follow); };
+      if (scrubber) { addEventListener('scroll', onScroll, {passive: true}); follow(); }
       return {
         change() {},
-        close() { unbind?.(); }
+        close() { unbind?.(); removeEventListener('scroll', onScroll); cancelAnimationFrame(raf); }
       };
     };
     return root;
@@ -3555,7 +3606,87 @@
   function missing() {
     return emptyPanel('找不到这条记录', '它可能属于另一份档案或旧版本。', link('回时间线', '', 'button subtle'));
   }
+  function mobilePeoplePage() {
+    const d = model();
+    const list = L.peopleStats(d, peopleSort);
+    const configured = activePersonCategories(d);
+    const used = [...new Set(d.persons.flatMap(person => person.categories))].filter(c => !configured.includes(c));
+    const cats = [...configured, ...used].filter(c => list.some(({p: person}) => person.categories.includes(c)));
+    if (category && !cats.includes(category)) category = '';
+    const total = list.reduce((sum, r) => sum + r.count, 0);
+    const head = block('header', 'm-pl-head',
+      block('div', 'm-pl-kick', next('span', '', '03 人物 · 名录'), !readonly() && btn('＋ 建档', () => editPerson(), 'm-pl-new', '新建人物档案')),
+      h('人物名录', 1),
+      block('div', 'm-pl-meta', next('i', 'num', String(list.length)), next('span', '', '位故人'),
+        next('i', 'num', String(total)), next('span', '', '个共同瞬间')));
+    if (!list.length) {
+      return block('div', 'm-people', head,
+        emptyPanel('还没有人物可显示', '建档后，可在事件页把人物连到共同瞬间。'));
+    }
+    const input = next('input');
+    input.type = 'search';
+    input.placeholder = '搜索姓名、关系或一段回忆';
+    input.setAttribute('aria-label', '搜索人物');
+    const searchIcon = M?.svgIcon ? M.svgIcon([{tag: 'circle', cx: 11, cy: 11, r: 6.2}, {d: 'M15.6 15.6L20 20'}], 17) : next('span', '', '⌕');
+    const search = block('label', 'm-pl-search', searchIcon, input);
+    const empty = p('没有找到这位故人', 'm-pl-empty');
+    const cards = list.map(({p: person, count}) => {
+      const cat = person.categories[0] || '';
+      const card = link('', 'person/' + person.id, 'm-pp');
+      card.style.setProperty('--c', mobileCatColor(cat));
+      const face = avatar(person, 'm-pp-av');
+      face.setAttribute('aria-hidden', 'true');
+      if (!face.querySelector('img')) face.classList.add('init');
+      const desc = [person.role, person.view].map(x => (x || '').trim()).filter(Boolean)[0] || '还没写一句话角色';
+      card.append(
+        block('div', 'm-pp-top', face, cat && next('em', 'm-pp-tag', person.categories.length > 1 ? cat + ' +' + (person.categories.length - 1) : cat)),
+        next('b', 'm-pp-n', person.name || '未命名'),
+        p(desc, 'm-pp-s'),
+        block('div', 'm-pp-foot', block('span', 'm-pp-c', next('i', 'num', String(count)), next('span', '', '个共同瞬间'))));
+      card.dataset.search = [person.name, person.role, person.view, ...person.categories].join(' ').toLowerCase();
+      card.dataset.cats = JSON.stringify(person.categories);
+      return card;
+    });
+    const grid = block('div', 'm-pl-grid', ...cards);
+    const apply = () => {
+      const q = input.value.trim().toLowerCase();
+      let shown = 0;
+      for (const card of cards) {
+        const ok = (!category || JSON.parse(card.dataset.cats).includes(category)) && (!q || card.dataset.search.includes(q));
+        card.hidden = !ok;
+        if (ok) shown++;
+      }
+      empty.hidden = shown > 0;
+    };
+    const chips = block('div', 'm-pl-chips', ...[['', '全部'], ...cats.map(c => [c, c])].map(([value, text]) => {
+      const chip = next('button', 'm-pl-chip' + (value === category ? ' on' : ''));
+      chip.type = 'button';
+      chip.setAttribute('aria-pressed', String(value === category));
+      if (value) {
+        chip.style.setProperty('--c', mobileCatColor(value));
+        chip.append(next('i'));
+      }
+      chip.append(text);
+      chip.addEventListener('click', () => {
+        category = value;
+        for (const other of chips.children) {
+          const on = other === chip;
+          other.classList.toggle('on', on);
+          other.setAttribute('aria-pressed', String(on));
+        }
+        apply();
+      });
+      return chip;
+    }));
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', '人物类别');
+    input.addEventListener('input', apply);
+    apply();
+    return block('div', 'm-people', head, search, chips, grid, empty,
+      block('div', 'm-pl-end', next('i', 'num', list.length + ' people'), next('span', '', '每个名字都是一段故事')));
+  }
   function peoplePage() {
+    if (isMobileView()) return mobilePeoplePage();
     const d = model();
     const list = L.peopleStats(d, peopleSort);
     const configuredCats = activePersonCategories(d);
@@ -3694,13 +3825,16 @@
       list.length > 0 && p('星越亮，精选与共同瞬间越多。连线越亮，两人的共同瞬间越多。', 'sm-note'));
     const mapApi = starMap(list, heading, {searchInput, resetBtn, focusId: params().get('focus') || ''});
     const map = mapApi.wrap, viewport = map.querySelector('.sky-viewport');
+    const adj = next('button', 'm-adj' + (mobileStarEdit ? ' on' : ''));
+    adj.type = 'button';
+    adj.setAttribute('aria-pressed', String(mobileStarEdit));
+    adj.append(next('i'), mobileStarEdit ? '完成排布' : '调整排布');
+    adj.addEventListener('click', () => { mobileStarEdit = !mobileStarEdit; render(true); });
     const mTools = list.length > 0 ? block('div', 'm-star-tools',
-      next('span', 'muted', mobileStarEdit ? '排布模式：可拖动星辰位置' : '轻点星辰预览 · 再点卡片进详情'),
-      btn(mobileStarEdit ? '完成排布' : '调整排布', () => {
-        mobileStarEdit = !mobileStarEdit;
-        render(true);
-      }, mobileStarEdit ? 'primary tiny' : 'subtle tiny')) : null;
-    return block('section', 'starmap-page', heading, mTools, map,
+      next('span', 'm-star-kick', mobileStarEdit ? '拖动星辰调整位置' : '04 人物 · 星图'), adj) : null;
+    const mTip = list.length > 0 ? p(mobileStarEdit ? '拖动星辰，松手即保存位置' : '轻点星辰 · 看 TA 的速览', 'm-star-tip') : null;
+    if (mobileStarEdit) map.dataset.adjust = '1';
+    return block('section', 'starmap-page', heading, mTools, map, mTip,
       list.length === 0 && emptyPanel('还没有人物', '建档后，可在事件页把人物连到共同瞬间。',
         link('打开人物名录', 'people', 'button subtle')));
   }
@@ -3786,6 +3920,26 @@
     ].filter(Boolean);
   }
 
+  function mobileSkyPerson({p: person, count, linked}, onClose) {
+    const recent = [...linked].sort((a, b) =>
+      (b.date || b.createdAt).localeCompare(a.date || a.createdAt)).slice(0, 2);
+    const cat = person.categories[0] || '';
+    const close = next('button', 'm-pk-x', '×');
+    close.type = 'button';
+    close.setAttribute('aria-label', '收起速览');
+    close.addEventListener('click', e => { e.stopPropagation(); onClose(); });
+    const role = next('em', '', [cat, person.role].filter(Boolean).join(' · ') || '角色未填写');
+    role.style.setProperty('--c', mobileCatColor(cat));
+    const go2 = btn('查看人物详情 →', () => go('person/' + person.id), 'm-pk-go');
+    return [close,
+      block('div', 'm-pk-h', avatar(person, 'm-pk-av'), block('div', 'm-pk-t', next('strong', '', person.name), role),
+        block('span', 'm-pk-n', next('i', 'num', String(count)), next('span', '', '个瞬间'))),
+      person.view && p(person.view, 'm-pk-q'),
+      recent.length > 0 && next('span', 'm-pk-k', '最近共同瞬间'),
+      recent.length > 0 && block('ul', 'm-pk-l', ...recent.map(b => block('li', '',
+        next('time', 'num', b.date ? b.date.replace(/-/g, '.') : '日期未填'), next('span', '', L.label(b))))),
+      go2].filter(Boolean);
+  }
   function galaxyMotion(viewport, trail, lines) {
     const g = trail.getContext('2d');
     const sprite = next('canvas');
@@ -4047,10 +4201,12 @@
         peekTimer = 0;
         const changing = wasVisible && shownPeekIndex !== i && !isReduced();
         shownPeekIndex = i;
-        peekBody.replaceChildren(...skyPerson(list[i]));
-        if (isMobileView()) {
-          peekBody.append(btn('查看人物详情 →', () => go('person/' + list[i].p.id), 'primary m-peek-open-btn'));
-        }
+        if (isMobileView()) peekBody.replaceChildren(...mobileSkyPerson(list[i], () => {
+          pinned = null;
+          clearTimeout(pinTimer);
+          inspect(undefined);
+        }));
+        else peekBody.replaceChildren(...skyPerson(list[i]));
         if (changing && typeof peekBody.animate === 'function') {
           peekBody.animate([{opacity: .35}, {opacity: 1}], {duration: 120, easing: 'ease-out'});
         }
@@ -4331,6 +4487,7 @@
       });
     });
     viewport.addEventListener('pointerdown', e => {
+      if (isMobileView() && e.target.closest('.sky-peek')) return;
       if (pinned !== null && !e.target.closest('.sky-node')) {
         pinned = null;
         clearTimeout(pinTimer);
@@ -8039,6 +8196,124 @@
       toggle.setAttribute('aria-pressed', String(open));
     }
   }
+  // 移动端 02 大纲：浏览态 = 折叠幕卡；调序态 = 全部幕收成单行通透卡 + 底部单层玻璃浮条（底栏收起）。
+  function mobileOutline(ro) {
+    const d = model(), acts = L.children(d), editing = mobileOutlineEdit && !ro;
+    const beatsIn = id => d.beats.filter(b => b.actId === id).length;
+    if (mobileOlSel && !L.node(d, mobileOlSel)) mobileOlSel = '';
+    const grip = () => {
+      const g = block('span', 'm-drag-handle m-grip', next('i'), next('i'));
+      g.setAttribute('aria-label', '按住拖动调序');
+      return g;
+    };
+    const inboxCount = L.children(d, 'inbox').length;
+    const inbox = next('button', 'm-ol-inbox');
+    inbox.type = 'button';
+    inbox.append(next('i', 'm-ol-dot'), next('span', '', '收件箱'),
+      next('em', '', inboxCount ? inboxCount + ' 条瞬间等待归位' : '暂无待归位'), next('span', 'm-ol-chev', '›'));
+    inbox.addEventListener('click', () => { mobileDeskTab = 'inbox'; mobileOutlineEdit = false; selected = 'inbox'; render(true); });
+    const host = next('div', 'm-ol-acts');
+    const openBeat = beat => {
+      mobileDeskEditing = true;
+      mobileInspOpen = false;
+      M?.pushLayer('desk-edit', () => { mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+      go(deskPath(beat.id, zoom), {replace: true});
+    };
+    const select = (id, actId) => {
+      mobileOlSel = mobileOlSel === id ? '' : id;
+      mobileOlPick = false;
+      if (actId) mobileOlOpen.add(actId);
+      paintSel();
+    };
+    const beatRow = beat => {
+      const row = next('li', 'm-ol-b m-ol-row');
+      row.dataset.id = beat.id;
+      row.append(next('i', 'm-ol-bd' + (beat.featured ? ' st' : '')), next('span', 'm-ol-bt', L.label(beat)),
+        beat.date && next('time', 'num', beat.date.slice(0, 7)), editing && grip());
+      row.addEventListener('click', () => editing ? select(beat.id, beat.actId) : openBeat(beat));
+      return row;
+    };
+    acts.forEach((act, i) => {
+      const open = editing ? mobileOlOpen.has(act.id) : expanded.has(act.id);
+      const head = next('div', 'm-ol-ah m-ol-row');
+      head.dataset.id = act.id;
+      head.setAttribute('role', 'button');
+      head.setAttribute('aria-expanded', String(open));
+      const g = editing && grip();
+      if (g) g.addEventListener('click', e => { e.stopPropagation(); select(act.id); });
+      head.append(next('span', 'm-ol-chev', '›'), next('i', 'm-ol-no num', roman(i + 1)),
+        block('span', 'm-ol-at', next('small', '', chapterName(i + 1)), next('b', '', L.label(act))),
+        block('span', 'm-ol-ay', act.start && next('i', 'num', act.start.slice(0, 4)), next('em', 'num', beatsIn(act.id) + ' 个')), g);
+      head.addEventListener('click', () => {
+        const set = editing ? mobileOlOpen : expanded;
+        if (set.has(act.id)) set.delete(act.id); else set.add(act.id);
+        render(true);
+      });
+      const list = next('ul', 'm-ol-beats');
+      for (const child of L.children(d, act.id)) {
+        if (L.kind(child) === 'beat') list.append(beatRow(child));
+        else {
+          list.append(next('li', 'm-ol-scene', L.label(child)));
+          for (const beat of L.children(d, child.id)) list.append(beatRow(beat));
+        }
+      }
+      if (!list.children.length) list.append(next('li', 'm-ol-scene', '这一幕还没有瞬间'));
+      host.append(block('section', 'm-ol-act' + (open ? ' open' : ''), head, list));
+    });
+    if (!acts.length) host.append(p('还没有幕。', 'm-ol-empty'));
+    const head = block('header', 'm-ol-head', p('02 事件 · 大纲', 'm-ol-kick'), h('大纲', 1),
+      block('span', 'm-ol-sub', next('i', 'num', String(acts.length)), ' 幕 · ', next('i', 'num', String(d.beats.filter(b => b.actId).length)), ' 个瞬间'),
+      editing && p('幕已全部折叠 · 轻点一幕展开，轻点一行瞬间再用底部浮条调整位置', 'm-ol-hint'));
+    const parts = [head, inbox, host];
+    if (!ro && !editing) parts.push(btn('＋ 新的一幕', () => insert('act', 'root'), 'm-ol-new'));
+    if (!editing) return parts;
+    const selText = next('i', 'm-ob-sel');
+    const hint = next('i', 'm-ob-hint', '轻点一行瞬间，在这里调整位置');
+    const mk = (t, fn, cls) => { const b = next('button', cls, t); b.type = 'button'; b.addEventListener('click', fn); return b; };
+    const pick = next('div', 'm-ob-pick');
+    acts.forEach((act, i) => {
+      const b = mk('', () => {
+        const id = mobileOlSel;
+        if (!id) return;
+        mobileOlPick = false;
+        mobileOlOpen.add(act.id);
+        moveTo(id, act.id);
+      }, 'm-ob-to');
+      b.append(next('i', 'num', roman(i + 1)), L.label(act));
+      b.dataset.act = act.id;
+      pick.append(b);
+    });
+    const pickBtn = mk('移到别的幕', () => { mobileOlPick = !mobileOlPick; paintSel(); }, 'mv m-ob-pickbtn');
+    const bar = block('div', 'm-ol-bar', block('span', 'm-ob-t', hint, selText),
+      block('div', 'm-ob-acts',
+        mk('上移', () => { const it = L.node(model(), mobileOlSel); if (it) shiftNode(it, -1); }, 'mv'),
+        mk('下移', () => { const it = L.node(model(), mobileOlSel); if (it) shiftNode(it, 1); }, 'mv'),
+        pickBtn,
+        mk('完成', () => { mobileOutlineEdit = false; mobileOlSel = ''; mobileOlPick = false; render(true); }, 'm-ob-ok')),
+      pick);
+    bar.setAttribute('role', 'toolbar');
+    bar.setAttribute('aria-label', '调序操作');
+    function paintSel() {
+      const it = mobileOlSel && L.node(model(), mobileOlSel);
+      const isBeat = it && L.kind(it) === 'beat';
+      for (const row of host.querySelectorAll('.m-ol-row')) row.classList.toggle('sel', row.dataset.id === mobileOlSel);
+      bar.classList.toggle('has-sel', !!it);
+      bar.classList.toggle('picking', !!(mobileOlPick && isBeat));
+      pickBtn.disabled = !isBeat;
+      selText.textContent = it ? '已选「' + L.label(it) + '」' : '';
+      for (const b of pick.children) b.classList.toggle('cur', !!isBeat && b.dataset.act === it.actId);
+    }
+    paintSel();
+    M?.bindOutlineDrag(host, {
+      isEditMode: () => mobileOutlineEdit,
+      onReorder: (dragId, targetId, mode) => {
+        const dragged = L.node(model(), dragId), target = L.node(model(), targetId);
+        if (dragged && target && L.kind(dragged) !== 'act' && L.kind(target) === 'act') applyDrop(dragId, targetId, 'into');
+        else applyDrop(dragId, targetId, mode);
+      }
+    });
+    return [...parts, bar];
+  }
   function deskView() {
     const d = model(), ro = readonly();
     if (seededFor !== expanded) { seededFor = expanded; for (const a of d.acts) expanded.add(a.id); }
@@ -8074,7 +8349,8 @@
       if (mountedTree.isConnected) paintOutlineBar(mountedTree, true);
     };
     requestAnimationFrame(() => { if (oldBar) requestAnimationFrame(paintBar); else paintBar(); });
-    const tree = block('section', 'desk-tree',
+    const mOutline = isMobileView() && mobileDeskTab === 'outline' && !(mobileDeskEditing && item);
+    const tree = mOutline ? block('section', 'desk-tree m-ol' + (mobileOutlineEdit && !ro ? ' editing' : ''), ...mobileOutline(ro)) : block('section', 'desk-tree',
       block('div', 'tree-head', next('h4', '', '大纲'),
         btn(filterOpen ? '收起筛选' : (filtering() ? '筛选中 ▾' : '筛选 ▾'), () => { filterOpen = !filterOpen; render(); }, 'tiny')),
       filterOpen && filterPanel(), treeHost,
@@ -8151,6 +8427,7 @@
       block('div', 'desk-body', ...banners(), block('div', 'desk-cols', tree, doc, inspector)),
       mobileTabBar('desk', L.children(d, 'inbox').length));
     page.dataset.mDesk = mobileDeskEditing && item ? 'edit' : mobileDeskTab;
+    if (mOutline && mobileOutlineEdit && !ro) page.classList.add('m-ol-edit');
     page.dataset.mInsp = mobileInspOpen ? 'open' : 'closed';
     syncDeskPanels(page);
     return page;

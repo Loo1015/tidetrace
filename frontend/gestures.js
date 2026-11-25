@@ -216,7 +216,7 @@ globalThis.TidetraceMobile = (() => {
       if (!isMobile() || !isEditMode()) return;
       const handle = e.target.closest('.m-drag-handle');
       if (!handle) return;
-      const row = handle.closest('.tree-row[data-id]');
+      const row = handle.closest('.tree-row[data-id], .m-ol-row[data-id]');
       if (!row) return;
       e.preventDefault();
       e.stopPropagation();
@@ -241,7 +241,7 @@ globalThis.TidetraceMobile = (() => {
       }
       if (!drag.active) return;
       e.preventDefault();
-      const rows = [...container.querySelectorAll('.tree-row[data-id]')];
+      const rows = [...container.querySelectorAll('.tree-row[data-id], .m-ol-row[data-id]')];
       for (const r of rows) r.classList.remove('m-drop-before', 'm-drop-after');
       let best = null;
       for (const r of rows) {
@@ -354,6 +354,7 @@ globalThis.TidetraceMobile = (() => {
     bindPreviewSheet,
     bindScrubber,
     bindOutlineDrag,
+    svgIcon,
     ICONS
   };
 })();
