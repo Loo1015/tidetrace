@@ -7,6 +7,16 @@
   #preview-sheet .sheet-handle { min-height: 36px; touch-action: none; }
   #preview-sheet .sheet-close { min-width: 40px; min-height: 40px; }
   #preview-sheet .sheet-inner { padding: 0 16px calc(24px + var(--m-safe-bot)) !important; }
+  #preview-sheet .bs-grid,
+  #preview-sheet .bs-grid[data-cover-orient="portrait"],
+  #preview-sheet .bs-grid.is-a1 { display: flex !important; flex-direction: column !important; gap: 18px !important; }
+  #preview-sheet .bs-cover-wrap,
+  #preview-sheet .bs-cover-sticky { position: static !important; width: 100% !important; max-width: 100% !important; }
+  #preview-sheet .bs-cover-fig { transform: none !important; }
+  #preview-sheet .bs-cover-fig .preview-photo-button { max-height: min(46dvh, 360px) !important; }
+  #preview-sheet .bs-text,
+  #preview-sheet .bs-text.is-a1 { width: 100% !important; min-width: 0 !important; }
+  #preview-sheet .bs-a1-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
   :is(.preview-a1-grid, .preview-a1-split) { display: block !important; }
   .preview-a1-hero { position: static !important; width: 100% !important; margin-bottom: 14px !important; }
   .preview-a1-thumbs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 8px !important; }
@@ -33,11 +43,27 @@
   .m-assign-item.is-rec { border-color: #9e4334; background: #fbefe6; }
   .m-assign-tag { padding: 3px 9px; border-radius: 999px; background: #9e4334; color: #fff; font: 400 11px/1.4 var(--f-ui); white-space: nowrap; }
 
-  /* —— 收件箱卡片：取消桌面拖拽提示，突出「归位到…」 —— */
-  :is(.inbox-dropbar, .inbox-card .ic-grip, .inbox-card .ic-pick-btn) { display: none !important; }
+  /* —— 收件箱卡片与投递箱：保留拖拽信封 + 紧凑横滑投递箱（无幕时展示虚线空箱引导） —— */
+  .doc-sheet.inbox-sheet { overflow: visible !important; }
+  .inbox-head { padding: 14px 14px 10px !important; }
+  .inbox-scroll { overflow: visible !important; padding: 4px 12px 14px !important; }
+  :is(.inbox-card .ic-grip, .inbox-card .ic-pick-btn) { display: none !important; }
   .inbox-card { display: flex !important; flex-direction: column !important; gap: 10px !important; padding: 14px !important; }
   .inbox-card .inbox-actions { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; width: 100% !important; }
   .inbox-card .m-assign-btn { min-height: 38px; padding: 0 14px; border-radius: 999px; }
+  .inbox-dropbar {
+    position: sticky !important; bottom: calc(var(--m-tab-h) + 6px); z-index: 25;
+    margin: 4px 8px 8px !important; padding: 9px 12px 8px !important; border-radius: 14px !important;
+    background: linear-gradient(180deg, rgba(24, 14, 34, .9), rgba(28, 16, 40, .96)) !important;
+    backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+  }
+  .inbox-dropbar .idb-head { margin: 0 2px 4px !important; gap: 4px 8px !important; }
+  .inbox-dropbar .idb-hint { font-size: 11px !important; }
+  .inbox-dropbar .idb-legend { display: none !important; }
+  .inbox-dropbar .idb-track { padding: 4px 2px 16px !important; gap: 8px !important; }
+  .inbox-dropbar .idb-act { min-width: 118px !important; padding: 7px 10px 18px !important; }
+  .inbox-dropbar .idb-nm { font-size: 13.5px !important; }
+  .inbox-dropbar .idb-empty-box { padding: 14px 12px !important; }
 
   /* —— 全屏单栏编辑页 + 笺注底部抽屉 —— */
   .desk[data-m-desk="edit"][data-m-insp="open"] #desk-inspector {
