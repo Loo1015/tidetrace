@@ -1,0 +1,10 @@
+{
+  "name": "汐迹 · Tidetrace — 人生记录本",
+  "short_name": "汐迹",
+  "description": "本地优先、永不锁死记忆的个人人生时间线与长期记忆底座",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f5efe6",
+  "theme_color": "#f5efe6",
+  "lang": "zh-CN"
+}

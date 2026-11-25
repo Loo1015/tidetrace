@@ -1,13 +1,12 @@
 @font-face { font-family: "LL WenKai"; src: url("fonts/LLWenKai-subset.woff2") format("woff2"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "LL WenKai Full"; src: url("fonts/LXGWWenKaiScreen.ttf") format("truetype"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "LL Cormorant"; src: url("fonts/LLCormorant.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
 @font-face { font-family: "LL Cormorant"; src: url("fonts/LLCormorant-Italic.woff2") format("woff2"); font-weight: 300 700; font-style: italic; font-display: swap; }
 
 :root {
-  /* 字体角色：优先极速子集，缺字自动无缝回退完整版霞鹜文楷，杜绝生僻字/常用口语字掉回黑体。 */
-  --f-display: "LL WenKai", "LL WenKai Full", "STKaiti", "KaiTi", serif;
-  --f-body: "LL WenKai", "LL WenKai Full", "STKaiti", "KaiTi", serif;
-  --f-quote: "LL WenKai", "LL WenKai Full", "STKaiti", "KaiTi", serif;
+  /* 公网 Web 仅加载 1.1 MB 子集霞鹜文楷，缺字回退系统楷体/衬线体，严禁触发 26 MB 完整字体下载。 */
+  --f-display: "LL WenKai", "STKaiti", "KaiTi", "Songti SC", serif;
+  --f-body: "LL WenKai", "STKaiti", "KaiTi", "Songti SC", serif;
+  --f-quote: "LL WenKai", "STKaiti", "KaiTi", "Songti SC", serif;
   --f-ui: "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei UI", "PingFang SC", system-ui, sans-serif;
   --f-num: "LL Cormorant", "Cormorant Garamond", Georgia, serif;
   --fw-display: 400; --ls-display: .05em;

@@ -226,32 +226,45 @@ globalThis.LifelinePortable = (() => {
       }
     }
   }
+  // 串行媒体处理队列：保证手机端（尤其是 iOS Safari）同一时刻仅解码一张大图或视频帧，防止 Canvas 峰值内存 OOM。
+  let mediaQueue = Promise.resolve();
+  function enqueueMedia(task) {
+    const run = mediaQueue.then(task, task);
+    mediaQueue = run.catch(() => {});
+    return run;
+  }
   async function processFile(file, kind = 'photo') {
-    L.assert(file && file.size > 0 && file.size <= MAX_MEDIA, '单个文件须大于 0 字节且不超过 64 MiB');
-    const original = await L.sha(file);
-    const blobs = new Map([[original, file.slice()]]);
-    if (kind === 'attachment') return {ref: L.media(file.name, kind, original), blobs};
-    if (kind === 'video') {
-      const poster = await captureVideoPoster(file);
-      if (poster) blobs.set(poster.hash, poster.blob);
-      return {ref: L.media(file.name, kind, original, poster?.hash, poster?.type), blobs};
-    }
-    const bitmap = await createImageBitmap(file);
-    let display;
-    try {
-      const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+    return enqueueMedia(async () => {
+      L.assert(file && file.size > 0 && file.size <= MAX_MEDIA, '单个文件须大于 0 字节且不超过 64 MiB');
+      const original = await L.sha(file);
+      const blobs = new Map([[original, file.slice()]]);
+      if (kind === 'attachment') return {ref: L.media(file.name, kind, original), blobs};
+      if (kind === 'video') {
+        const poster = await captureVideoPoster(file);
+        if (poster) blobs.set(poster.hash, poster.blob);
+        return {ref: L.media(file.name, kind, original, poster?.hash, poster?.type), blobs};
+      }
+      const bitmap = await createImageBitmap(file);
       const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      display = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
-    } finally {
-      bitmap.close();
-    }
-    L.assert(display && ['image/webp', 'image/png'].includes(display.type), '照片展示副本生成失败');
-    const preview = await L.sha(display);
-    blobs.set(preview, display);
-    return {ref: L.media(file.name, kind, original, preview, display.type), blobs};
+      let display;
+      try {
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const encode = type => new Promise(resolve => canvas.toBlob(resolve, type, 0.86));
+        display = await encode('image/webp');
+        if (!display || !['image/webp', 'image/png'].includes(display.type)) display = await encode('image/png');
+      } finally {
+        bitmap.close();
+        canvas.width = 0;
+        canvas.height = 0;
+      }
+      L.assert(display && ['image/webp', 'image/png'].includes(display.type), '照片展示副本生成失败');
+      const preview = await L.sha(display);
+      blobs.set(preview, display);
+      return {ref: L.media(file.name, kind, original, preview, display.type), blobs};
+    });
   }
   function parseLegacy(source) {
     const match = /^\uFEFF?\s*window\.TIMELINE_DATA\s*=\s*([\s\S]*?)\s*;?\s*$/.exec(source);
