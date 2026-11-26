@@ -2887,6 +2887,12 @@ html.reduced .idb-act.suggest, html.reduced .idb-act.recv, html.reduced .idb-act
 #overlay dialog.drawer .dialog-head { background: var(--bg-1); }
 .dialog-head h2 { font-size: var(--fs-h3); font-family: var(--font-sans); }
 .dialog-content { padding: 0 var(--sp-5) var(--sp-5); }
+#overlay dialog:not(.cat-manage-dialog) .dialog-head + .dialog-content,
+#overlay dialog:not(.cat-manage-dialog) .dialog-head + .capture-full { padding-top: 16px; }
+/* 兜底正文边距：任何新弹窗调用 openPanel() 即使忘记加 .dialog-content，也绝不会紧贴弹窗边缘 */
+#overlay dialog:not(.cat-manage-dialog) > .dialog-head + :not(.dialog-content):not(.capture-full):not(.people-picker-body):not(.pe-wrap):not(.pe-footer):not(.ac-body):not(.ac-footer) {
+  padding: 16px var(--sp-5) var(--sp-5);
+}
 /* 添加人物对话框：与当前主题纸面/银盐/星河玻璃视觉统一。 */
 #overlay dialog.people-picker-dialog {
   width: min(520px, calc(100vw - 32px));
@@ -3532,13 +3538,14 @@ noscript { display: block; padding: var(--sp-6); color: var(--tx-2); }
   .desk-actions .status-link { display: none; }
 }
 
-/* 纸面材质和控件配色，沿用各组件现有结构。 */
+/* 纸面材质和控件配色：默认覆盖所有 #overlay dialog（仅独立星云玻璃 .cat-manage-dialog 例外），杜绝新弹窗退化回深紫底。 */
 .button.polaroid, .sheet, .person-tile, .doc-sheet, .capture-panel,
-#overlay dialog:is(.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog) {
+#overlay dialog:not(.cat-manage-dialog) {
   background-color: var(--paper);
   background-image: var(--fiber), var(--noise);
+  border-color: var(--surf-line);
 }
-:is(.sheet, .doc-sheet, .person-tile, .capture-panel, #overlay dialog.drawer, #overlay dialog.person-dialog, #overlay dialog.capture-dialog, #overlay dialog.avatar-crop-dialog) {
+:is(.sheet, .doc-sheet, .person-tile, .capture-panel, #overlay dialog:not(.cat-manage-dialog)) {
   --tx-1: var(--surf-ink); --tx-2: var(--surf-ink-2); --tx-3: var(--surf-ink-2); --tx-4: #896859;
   --accent: var(--surf-accent); --accent-dim: #a85b4788; --accent-ink: var(--surf-accent-ink);
   --danger: var(--seal);
@@ -3549,40 +3556,45 @@ noscript { display: block; padding: var(--sp-6); color: var(--tx-2); }
   color-scheme: light; color: var(--tx-1);
   scrollbar-color: rgba(140, 74, 60, .4) transparent; scrollbar-width: thin;
 }
-:is(.sheet, .doc-sheet, .person-tile, dialog.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog, .capture-panel) :is(.badge, .chip) {
+:is(.sheet, .doc-sheet, .person-tile, #overlay dialog:not(.cat-manage-dialog), .capture-panel) :is(.badge, .chip) {
   border-color: var(--surf-line); background: var(--surf-field); color: var(--surf-ink-2); backdrop-filter: none;
 }
-:is(.sheet, .doc-sheet, .person-tile, dialog.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog) a.chip:hover {
+:is(.sheet, .doc-sheet, .person-tile, #overlay dialog:not(.cat-manage-dialog)) a.chip:hover {
   background: var(--bg-hover); border-color: var(--surf-accent);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog, .capture-panel) .button.subtle {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog), .capture-panel) .button.subtle {
   border-color: var(--surf-line); color: var(--surf-ink-2);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog, .capture-panel) .button.subtle:hover:not(:disabled) {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog), .capture-panel) .button.subtle:hover:not(:disabled) {
   border-color: var(--surf-accent); background: var(--bg-hover);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog) .button.danger-text {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) .button.danger-text {
   color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog) .button.danger-text:hover:not(:disabled) {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) .button.danger-text:hover:not(:disabled) {
   border-color: var(--danger);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog) .button.danger-text.armed {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) .button.danger-text.armed {
   color: #fff; border-color: var(--danger); background: var(--danger);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog)
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog))
   :is(input:where(:not([type=checkbox], [type=file])), textarea, select) {
   border-color: var(--surf-line); background-color: var(--surf-field); caret-color: var(--surf-accent);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog)
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog))
   :is(input:where(:not([type=checkbox], [type=file])), textarea, select):focus {
   border-color: var(--surf-accent);
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog) .banner {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) .banner {
   background: var(--surf-field); border-color: var(--surf-line); backdrop-filter: none;
 }
-:is(.sheet, .doc-sheet, dialog.drawer, .person-dialog, .capture-dialog) .banner.error { border-color: var(--danger); }
-#overlay dialog:is(.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog) .dialog-head { background: var(--paper); }
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) .banner.error { border-color: var(--danger); }
+#overlay dialog:not(.cat-manage-dialog) .dialog-head {
+  background: var(--paper); border-bottom: 1px dashed var(--surf-line);
+}
+#overlay dialog:not(.cat-manage-dialog) .dialog-head h2 {
+  font: var(--fw-display) 21px/1.3 var(--f-display); letter-spacing: .06em; color: var(--surf-ink);
+}
 #overlay dialog:is(.person-dialog, .avatar-crop-dialog) .dialog-head h2 {
   font: var(--fw-display) clamp(22px, 4vw, 30px)/1.3 var(--f-display); letter-spacing: var(--ls-display);
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
@@ -3619,7 +3631,7 @@ noscript { display: block; padding: var(--sp-6); color: var(--tx-2); }
 }
 .doc-sheet textarea.f-lined:focus { box-shadow: none; outline: none; }
 .doc-sheet textarea.story-text, .capture-fields textarea { background-color: transparent; }
-:is(.sheet, .doc-sheet, .person-dialog, .capture-dialog) ::-webkit-scrollbar-thumb {
+:is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) ::-webkit-scrollbar-thumb {
   background-color: rgba(140, 74, 60, .4);
 }
 .capture-dialog textarea { line-height: 29.4px; }
@@ -3724,16 +3736,17 @@ html:is([data-theme="b"], [data-theme="c"]) .avatar:has(> span) {
   background: var(--chip-bg); color: var(--chip-ink); border-color: var(--chip-ring);
 }
 html:is([data-theme="b"], [data-theme="c"]) :is(.sheet, .doc-sheet, .person-tile, .capture-panel,
-  #overlay dialog.drawer, #overlay dialog.person-dialog, #overlay dialog.capture-dialog, #overlay dialog.avatar-crop-dialog) {
+  #overlay dialog:not(.cat-manage-dialog)) {
   --tx-4: var(--surf-ink-3); --accent-dim: var(--glass-bd-hi); --danger: var(--seal);
   --line-strong: var(--glass-bd-hi); --bg-2: var(--surf-2);
   color-scheme: dark; scrollbar-color: var(--glass-bd-hi) transparent;
 }
 html:is([data-theme="b"], [data-theme="c"]) :is(.sheet, .doc-sheet, .person-tile, .capture-panel),
-html:is([data-theme="b"], [data-theme="c"]) #overlay dialog:is(.drawer, .person-dialog, .capture-dialog, .avatar-crop-dialog) {
+html:is([data-theme="b"], [data-theme="c"]) #overlay dialog:not(.cat-manage-dialog) {
   background-image: none;
+  border-color: var(--glass-bd-hi);
 }
-html:is([data-theme="b"], [data-theme="c"]) :is(.sheet, .doc-sheet, .person-dialog, .capture-dialog, .avatar-crop-dialog) ::-webkit-scrollbar-thumb {
+html:is([data-theme="b"], [data-theme="c"]) :is(.sheet, .doc-sheet, #overlay dialog:not(.cat-manage-dialog)) ::-webkit-scrollbar-thumb {
   background-color: var(--glass-bd-hi);
 }
 html:is([data-theme="b"], [data-theme="c"]) .seg button:is([aria-checked="true"], [aria-pressed="true"]) {

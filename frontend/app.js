@@ -8404,7 +8404,7 @@
     const acts = chronologicalActs(d.acts);
     const list = next('div', 'm-assign-list');
     const ordered = hint ? [hint.act, ...acts.filter(a => a.id !== hint.act.id)] : acts;
-    const dialog = openPanel('归位到哪一幕？', block('div', '',
+    const dialog = openPanel('归位到哪一幕？', block('div', 'dialog-content',
       p('选好后会立即归入对应幕，底部可随时撤销。', 'muted'),
       list), {cls: 'capture-dialog'});
     M?.pushLayer('assign', () => { if (dialog.open) dialog.close(); });
@@ -9212,7 +9212,7 @@
       render(true);
       toast('已更新我的资料');
     };
-    const body = block('div', 'self-editor',
+    const body = block('div', 'dialog-content self-editor',
       block('div', 'self-ed-head',
         avatarWrap,
         block('div', 'self-ed-av-acts',
