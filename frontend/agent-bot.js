@@ -327,8 +327,27 @@ globalThis.TidetraceBot = (() => {
       paintPanel();
       messages.push({role: 'user', text: text || '（上传了 ' + files.length + ' 张照片）'});
       const data = hostApi.getModel?.();
+      const exif = files.length && globalThis.LifelineExif?.parseMany
+        ? await globalThis.LifelineExif.parseMany(files).catch(() => null)
+        : null;
       let proposal = extractLocalProposal(text || '拍下的瞬间', data);
       proposal.files = files;
+      proposal.exif = exif;
+      if (exif?.date && !proposal.date) {
+        proposal.date = exif.date;
+        const year = exif.date.slice(0, 4);
+        const matchAct = (data?.acts || []).find(a => {
+          const s = (a.start || '').slice(0, 4), e = (a.end || '').slice(0, 4);
+          return s && year >= s && (!e || year <= e);
+        });
+        if (matchAct) {
+          proposal.actId = matchAct.id;
+          proposal.recommendedActId = matchAct.id;
+        }
+      }
+      if (exif?.place && !proposal.place) {
+        proposal.place = exif.place;
+      }
 
       const remoteCfg = hostApi.getAgentSettings?.();
       if (remoteCfg && globalThis.LifelineAgent?.suggest && text) {
@@ -345,7 +364,11 @@ globalThis.TidetraceBot = (() => {
       } else {
         // 轻微思考节奏，让竹蜻蜓旋转一下再弹出提案卡片
         await new Promise(r => setTimeout(r, hostApi.isReduced?.() ? 40 : 620));
-        if (!remoteCfg) {
+        if (exif?.date || exif?.place) {
+          proposal.reply = '已从照片 EXIF 自动识别' +
+            [exif.date && '拍摄日期', exif.place && ('地点（' + exif.place + '）')].filter(Boolean).join('与') +
+            '，确认就能直接入库～';
+        } else if (!remoteCfg) {
           proposal.reply = '还没配置云端模型，我先用本地轻整理帮你草拟了一份提案卡片，确认信息就能入库～';
         }
       }
@@ -396,6 +419,13 @@ globalThis.TidetraceBot = (() => {
       quietBtn.title = '安静模式：关闭主动情绪气泡';
       quietBtn.addEventListener('click', () => setQuiet(!quiet, true));
 
+      const manualBtn = hostApi.openManualCapture ? el('button', 'tbot-pill-btn', '手写记一笔') : null;
+      if (manualBtn) {
+        manualBtn.type = 'button';
+        manualBtn.title = '打开传统记一笔（支持指定幕与草稿暂存）';
+        manualBtn.addEventListener('click', () => { closePanel(); hostApi.openManualCapture(); });
+      }
+
       const closeBtn = el('button', 'tbot-close-btn', '×');
       closeBtn.type = 'button';
       closeBtn.setAttribute('aria-label', '关闭面板');
@@ -403,7 +433,7 @@ globalThis.TidetraceBot = (() => {
 
       const pHead = el('header', 'tbot-phead');
       const pActs = el('div', 'tbot-phead-acts');
-      pActs.append(chatBtn, quietBtn, closeBtn);
+      pActs.append(...(manualBtn ? [manualBtn] : []), chatBtn, quietBtn, closeBtn);
       pHead.append(headTitle, pActs);
 
       const pBody = el('div', 'tbot-pbody');
@@ -460,6 +490,13 @@ globalThis.TidetraceBot = (() => {
         placeIn.setAttribute('aria-label', '提案地点');
         placeIn.addEventListener('input', () => { prop.place = placeIn.value.trim(); });
         metaRow.append(dateIn, placeIn);
+
+        const exifParts = [];
+        if (prop.exif?.date) exifParts.push('拍摄 ' + prop.exif.date + (prop.exif.time ? ' ' + prop.exif.time.slice(0, 5) : ''));
+        if (prop.exif?.place) exifParts.push(prop.exif.place + (prop.exif.gpsText ? ' (' + prop.exif.gpsText + ')' : ''));
+        else if (prop.exif?.gpsText) exifParts.push('GPS ' + prop.exif.gpsText);
+        if (prop.exif?.camera) exifParts.push(prop.exif.camera);
+        const exifHint = exifParts.length ? el('div', 'tbot-prop-exif', 'EXIF · ' + exifParts.join(' · ')) : null;
 
         const excerpt = el('p', 'tbot-prop-excerpt', prop.happened);
         const rawDetails = el('details', 'tbot-prop-raw');
@@ -551,7 +588,7 @@ globalThis.TidetraceBot = (() => {
         });
         actRow.append(approveBtn, toInboxBtn, dropBtn);
 
-        card.append(titleInput, metaRow, excerpt, rawDetails, actQa);
+        card.append(titleInput, metaRow, ...(exifHint ? [exifHint] : []), excerpt, rawDetails, actQa);
         if (peopleQa) card.append(peopleQa);
         card.append(flagQa, actRow);
         deck.append(deckHead, card);

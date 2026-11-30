@@ -42,6 +42,8 @@
   .m-assign-item small { color: #6e5a4d; }
   .m-assign-item.is-rec { border-color: #9e4334; background: #fbefe6; }
   .m-assign-tag { padding: 3px 9px; border-radius: 999px; background: #9e4334; color: #fff; font: 400 11px/1.4 var(--f-ui); white-space: nowrap; }
+  .m-assign-item.is-scene { margin-left: 16px; width: calc(100% - 16px); min-height: 42px; padding: 8px 12px; background: rgba(255, 252, 246, .88); }
+  .m-assign-item.is-scene strong { font-size: 13.5px; }
 
   /* —— 收件箱卡片与投递箱：保留拖拽信封 + 紧凑横滑投递箱（无幕时展示虚线空箱引导） —— */
   .doc-sheet.inbox-sheet { overflow: visible !important; }

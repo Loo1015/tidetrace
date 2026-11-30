@@ -77,7 +77,7 @@
   .desk[data-m-desk="outline"] .desk-tree.m-ol { display: block !important; opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; padding: 0 0 20px !important; border: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; overflow: visible !important; color: var(--m-ink); text-shadow: var(--m-tshadow); }
   .m-ol.editing { padding-bottom: 280px !important; }
   .m-ol-head { padding: 4px 10px 14px; }
-  .m-ol-toprow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .m-ol-toprow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin-bottom: 8px; }
   .m-ol-kick { margin: 0; font: 400 10.5px/1 var(--f-ui); letter-spacing: .44em; color: var(--m-ink2); }
   .m-ol-sort { display: inline-flex; padding: 2px; border-radius: 999px; background: var(--m-glass); backdrop-filter: var(--m-blur); -webkit-backdrop-filter: var(--m-blur); box-shadow: var(--m-hair); }
   .m-ol-sort-btn { min-height: 26px; padding: 0 11px; border: 0; border-radius: 999px; background: transparent; color: var(--m-ink2); font: 400 11.5px/1 var(--f-ui); letter-spacing: .08em; cursor: pointer; transition: background .2s, color .2s; }
@@ -146,7 +146,7 @@
   /* —— 03 人物 · 名录：文字为主 + 26px 小圆标 / 首字占位 + 极轻雾面卡 —— */
   .m-people { color: var(--m-ink); text-shadow: var(--m-tshadow); }
   .m-pl-head { padding: 4px 6px 14px; }
-  .m-pl-kick { display: flex; align-items: center; justify-content: space-between; min-height: 26px; font: 400 10.5px/1 var(--f-ui); letter-spacing: .36em; color: var(--m-ink2); }
+  .m-pl-kick { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; min-height: 26px; font: 400 10.5px/1 var(--f-ui); letter-spacing: .36em; color: var(--m-ink2); }
   .m-pl-kick .m-pl-new { min-height: 26px; padding: 0 12px; border: 0; border-radius: 999px; color: var(--m-ink); background: var(--m-card); box-shadow: var(--m-card-hair); font: 400 12px/1 var(--f-ui); letter-spacing: .12em; }
   .m-pl-head h1 { margin: 6px 0 0; font: 400 28px/1.3 var(--f-display); letter-spacing: .14em; color: var(--m-ink); }
   .m-pl-meta { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; font: 400 11px/1 var(--f-ui); letter-spacing: .3em; color: var(--m-ink3); }
@@ -303,4 +303,57 @@
   .archive-page .theme-choices .button[aria-pressed="true"] { color: var(--m-gold); }
   .archive-page .theme-choices .button[aria-pressed="true"]::before { transform: translateY(-2px); box-shadow: 0 0 0 1.5px #fbf4ea, 0 0 0 4px rgba(241, 207, 152, .3), 0 0 18px rgba(241, 207, 152, .35); }
   .archive-page .theme-note { display: none; }
+
+  /* —— 批次 1 补齐：大纲幕/场编辑、快捷新建、筛选与撤销 —— */
+  .m-ol-tools { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .m-ol-tool-btn { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--m-glass); backdrop-filter: var(--m-blur); -webkit-backdrop-filter: var(--m-blur); box-shadow: var(--m-hair); color: var(--m-ink2); font: 400 11.5px/1 var(--f-ui); letter-spacing: .06em; cursor: pointer; }
+  .m-ol-tool-btn.on { color: #2b1f18; background: rgba(255, 238, 212, .92); text-shadow: none; }
+  .m-ol-act-edit { min-height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: var(--m-card); box-shadow: var(--m-card-hair); color: var(--m-ink2); font: 400 11.5px/1 var(--f-ui); letter-spacing: .08em; cursor: pointer; }
+  .m-ol-scene.is-clickable { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 6px 10px 6px 30px; border-radius: 10px; cursor: pointer; }
+  .m-ol-scene.is-clickable:active { background: rgba(255, 248, 240, .12); }
+  .m-ol-sc-edit { font: normal 400 11px/1 var(--f-ui); letter-spacing: .08em; color: var(--m-gold); }
+  .m-ol-act-foot { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 8px 6px 30px; list-style: none; }
+  .m-ol-mini-btn { min-height: 30px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--m-card); box-shadow: var(--m-card-hair); color: var(--m-ink2); font: 400 11.5px/1 var(--f-ui); letter-spacing: .06em; cursor: pointer; }
+  .m-ol-head .filter-panel, .inbox-head .filter-panel { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: var(--m-card); box-shadow: var(--m-card-hair); }
+  .doc-beat .place-pills.is-m-tap, .doc-beat .crumb-pills.is-m-tap { cursor: pointer; }
+
+  /* —— 批次 1 补齐：人物名录排序与分类管理 —— */
+  .m-pl-head-acts { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .m-pl-act { min-height: 26px; padding: 0 10px; border: 0; border-radius: 999px; color: var(--m-ink2); background: var(--m-card); box-shadow: var(--m-card-hair); font: 400 11.5px/1 var(--f-ui); letter-spacing: .06em; cursor: pointer; }
+
+  /* —— 批次 1 补齐：星图找人搜索与复位按钮 —— */
+  .m-star-tools { gap: 8px; }
+  .m-star-search { flex: 1 1 90px; min-width: 0; max-width: 150px; height: 28px; padding: 0 10px; border: 0; border-radius: 999px; background: rgba(255, 246, 236, .1); box-shadow: inset 0 0 0 .5px rgba(255, 226, 190, .38); color: #fff; font: 400 12px/1 var(--f-ui); outline: 0; }
+  .m-star-search::placeholder { color: var(--m-ink3); }
+  .m-star-btns { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .m-star-reset { padding: 0 10px; }
+
+  /* —— 批次 1 补齐：纪念馆全屏照片墙窄屏适配（匹配实际 DOM 类名 .mmw-s2/.mmw-grid2 与 .mmw-s1/.mmw-p1） —— */
+  .mm-wall-fs { display: flex !important; flex-direction: column !important; padding: calc(var(--m-safe-top) + 6px) 10px calc(var(--m-safe-bot) + 10px) !important; box-sizing: border-box; }
+  .mm-wall-fs .mmw-top { position: relative !important; inset: auto !important; flex: none; display: flex !important; flex-wrap: wrap !important; align-items: center !important; gap: 8px !important; padding: 8px 6px 10px !important; min-height: 0 !important; height: auto !important; background: none !important; }
+  .mm-wall-fs .mmw-title { flex: 1 1 130px; min-width: 0; }
+  .mm-wall-fs .mmw-scheme-seg, .mm-wall-fs .mmw-tools { display: flex; flex-wrap: wrap; gap: 6px; max-width: 100%; overflow-x: auto; }
+  .mm-wall-fs .mmw-grp { max-width: 100%; overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .mm-wall-fs .mmw-grp > span, .mm-wall-fs .mmw-tab { flex: none; white-space: nowrap; }
+  .mm-wall-fs .mmw-exit { margin-left: auto; min-height: 34px; padding: 0 10px 0 12px; white-space: nowrap; }
+  .mm-wall-fs .mmw-body { position: relative !important; inset: auto !important; flex: 1 1 auto; min-height: 0; }
+  .mm-wall-fs .mmw-s2 { height: 100%; padding: 8px 4px 28px !important; }
+  .mm-wall-fs .mmw-grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: auto !important; gap: 10px !important; }
+  .mm-wall-fs .mmw-grid2 .mmw-fr { grid-column: span 1 !important; grid-row: span 1 !important; width: 100% !important; height: auto !important; aspect-ratio: 4 / 3; }
+  .mm-wall-fs .mmw-s2-label { opacity: 1; left: 4px; right: 4px; bottom: 4px; padding: 2px 5px; border-radius: 3px; background: rgba(16, 8, 12, .72); }
+  .mm-wall-fs .mmw-hs.mmw-s1 { flex-direction: column !important; overflow-x: visible !important; overflow-y: auto !important; gap: 14px !important; padding: 4px 2px 24px !important; }
+  .mm-wall-fs .mmw-p1 { min-width: 0 !important; width: 100% !important; height: auto !important; flex-direction: column !important; align-items: stretch !important; gap: 14px !important; padding: 14px 10px 18px !important; box-sizing: border-box; }
+  .mm-wall-fs .mmw-plq-wrap { width: 100% !important; }
+  .mm-wall-fs .mmw-rows1 { gap: 12px !important; }
+  .mm-wall-fs .mmw-row1 { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; align-items: start !important; gap: 10px !important; }
+  .mm-wall-fs .mmw-slot { min-width: 0; }
+  .mm-wall-fs .mmw-row1 .mmw-fr { width: 100% !important; height: auto !important; aspect-ratio: 4 / 3; }
+  .mm-wall-fs .mmw-cartel { max-width: 100%; }
+
+  /* —— 批次 1 补齐：次级子路由 (.reading.ar-card) 与人物详情 (.person-page) 去重返回 + C+A 视觉覆盖 —— */
+  .person-page > .more, .reading.ar-card > .more { display: none !important; }
+  .person-page { color: var(--m-ink); text-shadow: var(--m-tshadow); }
+  .person-page :is(.ph-hero, .ph-quote-paper, .ph-facts, .ph-co, .ph-moments) { border: 0; border-radius: 20px; background: var(--m-card); backdrop-filter: var(--m-cblur); -webkit-backdrop-filter: var(--m-cblur); box-shadow: var(--m-card-hair); }
+  .reading.ar-card { max-width: 100%; box-sizing: border-box; padding: 16px; border: 0; border-radius: 22px; background: var(--m-card); backdrop-filter: var(--m-cblur); -webkit-backdrop-filter: var(--m-cblur); box-shadow: var(--m-card-hair); color: var(--m-ink); text-shadow: var(--m-tshadow); }
+  .reading.ar-card .muted { color: var(--m-ink2); }
 }
