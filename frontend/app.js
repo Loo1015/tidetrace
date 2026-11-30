@@ -8739,7 +8739,9 @@
         filtering() && (all.length !== items.length) && next('span', 'inbox-head-cnt', '筛选显示 ' + items.length + ' / ' + all.length)),
       isMobileView() && filterOpen && filterPanel());
     const scrollArea = block('div', 'inbox-scroll',
-      list || block('div', 'inbox-empty', next('b', '', '收件箱清空了'), p('所有瞬间都找到了自己的那一幕，新的「记一笔」会先落在这里。', 'muted')));
+      list || (globalThis.TidetraceCards?.mail
+        ? globalThis.TidetraceCards.mail({empty: true, icon: 'mailbox', postmark: true, title: '收件箱清空了', body: '所有瞬间都找到了自己的那一幕，新的「记一笔」会先落在这里。', cls: 'inbox-empty'})
+        : block('div', 'inbox-empty', next('b', '', '收件箱清空了'), p('所有瞬间都找到了自己的那一幕，新的「记一笔」会先落在这里。', 'muted'))));
     const sheetEl = block('article', 'doc-sheet inbox-sheet', head, scrollArea, dropBar);
     sheetEl.addEventListener('keydown', e => {
       if (e.key === 'Escape' && inboxPickId) { e.preventDefault(); setInboxPick(''); }
@@ -8880,7 +8882,9 @@
       }
       host.append(block('section', 'm-ol-act' + (open ? ' open' : ''), head, list));
     });
-    if (!acts.length) host.append(p('还没有幕。', 'm-ol-empty'));
+    if (!acts.length) host.append(globalThis.TidetraceCards?.mail
+      ? globalThis.TidetraceCards.mail({empty: true, icon: 'book', title: '还没有幕', body: '点下方「＋ 新的一幕」，为人生故事翻开第一页。', cls: 'm-ol-empty'})
+      : p('还没有幕。', 'm-ol-empty'));
     const isManual = d.meta.rootSortMode === 'manual';
     const setSortMode = mode => {
       if (ro || d.meta.rootSortMode === mode) return;
