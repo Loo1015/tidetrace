@@ -40,8 +40,11 @@ globalThis.TidetraceMobile = (() => {
     }
   });
 
-  // ── 2. 软键盘 VisualViewport 适配 ──
-  function syncViewportVars() {
+  // ── 2. 软键盘 VisualViewport 适配（rAF 节流 + 弹出期降重绘防黑块延迟） ──
+  let vvRaf = 0;
+  let kbAnimTimer = 0;
+  function applyViewportVars() {
+    vvRaf = 0;
     const root = document.documentElement;
     root.dataset.mobile = isMobile() ? '1' : '0';
     const vv = window.visualViewport;
@@ -55,6 +58,16 @@ globalThis.TidetraceMobile = (() => {
     root.style.setProperty('--vv-height', Math.round(vv.height) + 'px');
     root.classList.toggle('kb-open', kb > 100);
   }
+  function syncViewportVars() {
+    if (!vvRaf) vvRaf = requestAnimationFrame(applyViewportVars);
+  }
+  document.addEventListener('focusin', e => {
+    if (!isMobile()) return;
+    if (!e.target?.matches?.('input, textarea, [contenteditable]')) return;
+    document.documentElement.classList.add('kb-animating');
+    clearTimeout(kbAnimTimer);
+    kbAnimTimer = setTimeout(() => document.documentElement.classList.remove('kb-animating'), 360);
+  }, {passive: true});
 
   mobileMQ.addEventListener('change', syncViewportVars);
   if (window.visualViewport) {
@@ -62,7 +75,7 @@ globalThis.TidetraceMobile = (() => {
     window.visualViewport.addEventListener('scroll', syncViewportVars);
   }
   addEventListener('resize', syncViewportVars, {passive: true});
-  syncViewportVars();
+  applyViewportVars();
 
   // ── 3. 微信内置浏览器顶部轻提示 ──
   function mountWechatBanner() {

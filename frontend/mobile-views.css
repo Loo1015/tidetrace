@@ -356,4 +356,18 @@
   .person-page :is(.ph-hero, .ph-quote-paper, .ph-facts, .ph-co, .ph-moments) { border: 0; border-radius: 20px; background: var(--m-card); backdrop-filter: var(--m-cblur); -webkit-backdrop-filter: var(--m-cblur); box-shadow: var(--m-card-hair); }
   .reading.ar-card { max-width: 100%; box-sizing: border-box; padding: 16px; border: 0; border-radius: 22px; background: var(--m-card); backdrop-filter: var(--m-cblur); -webkit-backdrop-filter: var(--m-cblur); box-shadow: var(--m-card-hair); color: var(--m-ink); text-shadow: var(--m-tshadow); }
   .reading.ar-card .muted { color: var(--m-ink2); }
+
+  /* —— 批次 2：彻底修复 06 档案页底部卡片右侧溢出 —— */
+  .archive-page { width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; overflow-x: clip; }
+  .archive-page .ar-grid { grid-template-columns: minmax(0, 1fr) !important; width: 100%; max-width: 100%; }
+  .archive-page :is(.ar-alert, .ar-card) { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
+  .archive-page .ar-self-top { flex-wrap: wrap; min-width: 0; }
+  .archive-page .ar-self-id { min-width: 0; flex: 1 1 160px; }
+  .archive-page .facts { grid-template-columns: minmax(0, max-content) minmax(0, 1fr); min-width: 0; max-width: 100%; }
+  .archive-page .facts :is(dt, dd) { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+  .archive-page .ar-card .actions { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; min-width: 0; }
+  .archive-page .ar-card .actions .button { min-width: 0; max-width: 100%; min-height: 40px; padding: 8px 10px; white-space: normal; word-break: break-word; text-align: center; line-height: 1.25; }
+  .archive-page .ar-card :is(.field, .field input, .seg, .history-list) { min-width: 0; max-width: 100%; width: 100%; box-sizing: border-box; }
+  .archive-page .ar-card .seg { flex-wrap: wrap; }
+  .archive-page .history-row { flex-wrap: wrap; min-width: 0; gap: 6px; }
 }

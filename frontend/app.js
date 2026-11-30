@@ -6852,10 +6852,10 @@
     if (hint) {
       if (beat) {
         hint.textContent = matched ?
-          '「' + (beat.date || '待归位') + '」· 暖金幕块为日期吻合建议，松手或点击即可投递' :
-          '「' + L.label(beat) + '」· 选择下方任意一幕投递（Esc 取消）';
+          '「' + (beat.date || '待归位') + '」· 暖金信箱为日期吻合建议，松手或点击即可投递' :
+          '「' + L.label(beat) + '」· 点击下方任意信箱投递' + (isMobileView() ? '（再点「投递 ▾」取消）' : '（Esc 取消）');
       } else {
-        hint.textContent = '把瞬间拖到它所属的那一幕，或点卡片「投递」后点选一幕';
+        hint.textContent = isMobileView() ? '点卡片「投递 ▾」后轻点下方信箱，或直接拖入信口' : '把瞬间拖进下方信箱口，或点卡片「投递 ▾」后点选一座信箱';
       }
     }
   }
@@ -8588,8 +8588,15 @@
   function inboxDropBar(d, ro) {
     const acts = chronologicalActs(d.acts);
     if (!acts.length) {
+      const mailSvg = M?.svgIcon ? M.svgIcon([
+        {d: 'M4 11a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v8H4v-8z'},
+        {d: 'M8 10h8'},
+        {d: 'M15 5v4h4'}
+      ], 28) : null;
+      if (mailSvg) mailSvg.classList.add('idb-empty-svg');
       const emptyBox = block('div', 'idb-empty-box',
-        next('p', 'idb-empty-msg', '没有「幕」可以投递，先去展开你的第一幕吧'),
+        mailSvg,
+        next('p', 'idb-empty-msg', '还没有时光信箱，先展开你的第一幕吧'),
         !ro && btn('＋ 新建第一幕', () => insert('act', 'root'), 'primary tiny idb-empty-btn'));
       return block('footer', 'inbox-dropbar is-empty',
         block('div', 'idb-head',
@@ -8681,7 +8688,7 @@
     const bar = block('footer', 'inbox-dropbar',
       block('div', 'idb-head',
         next('span', 'idb-title', '投递箱'),
-        next('span', 'idb-hint', isMobileView() ? '把信封拖进所属的那一幕' : '把瞬间拖到它所属的那一幕，或点卡片「投递 ↓」后点选一幕'),
+        next('span', 'idb-hint', isMobileView() ? '点卡片「投递 ▾」后轻点下方信箱，或直接拖入信口' : '把瞬间拖进下方信箱口，或点卡片「投递 ▾」后点选一座信箱'),
         legend),
       wrap);
     return bar;

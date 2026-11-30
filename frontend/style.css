@@ -4592,3 +4592,49 @@ html.reduced .preview-content .bs-a1-card { transform: none !important; }
 @media (max-width: 560px) {
   .bs-a1-thumbs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 }
+
+/* 批次 3：投递箱实体信箱造型升级（Web 与移动端共享基础语言） */
+.idb-empty-svg {
+  flex: none;
+  color: var(--accent, #ffcf8d);
+  opacity: .85;
+}
+.idb-act {
+  border-radius: 16px 16px 10px 10px;
+  padding-top: 18px;
+  box-shadow: inset 0 1px 0 rgba(255, 232, 200, .18), 0 8px 18px -12px rgba(0, 0, 0, .55);
+}
+.idb-act::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 6px;
+  height: 9px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(0, 0, 0, .58), rgba(0, 0, 0, .26));
+  border: 1px solid rgba(255, 214, 162, .28);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .75);
+  pointer-events: none;
+}
+.idb-slot {
+  left: 16px;
+  right: 16px;
+  top: 9px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(10, 6, 14, .88);
+  box-shadow: 0 1px 0 rgba(255, 216, 166, .26);
+}
+.idb-act.suggest::before,
+.idb-act.over::before {
+  border-color: rgba(255, 214, 150, .78);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .75), 0 0 12px rgba(255, 207, 141, .36);
+}
+.idb-cnt {
+  top: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px dashed rgba(255, 214, 162, .28);
+  background: rgba(255, 236, 210, .05);
+}
