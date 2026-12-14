@@ -27,8 +27,8 @@ export interface ArchiveMeta {
   createdAt: string;
   rootSortMode: SortMode;
   migratedPrivacy: boolean;
-  personCategories?: string[];
-  personCategoryColors?: Record<string, string>;
+  personCategories?: string[] | null;
+  personCategoryColors?: Record<string, string> | null;
   self?: SelfProfile | null;
 }
 
@@ -69,7 +69,7 @@ export interface BeatRecord {
   source: BeatSource;
   createdAt: string;
   updatedAt: string;
-  onTimeline?: boolean;
+  onTimeline?: boolean | null;
 }
 
 export interface PersonRecord {
@@ -97,4 +97,33 @@ export interface ArchiveDocument {
   scenes: SceneRecord[];
   beats: BeatRecord[];
   persons: PersonRecord[];
+}
+
+export type ArchiveNode = ActRecord | SceneRecord | BeatRecord;
+export type ArchiveNodeKind = 'act' | 'scene' | 'beat';
+export type ParentKey = 'root' | 'inbox' | (string & {});
+
+export interface ValidationOptions {
+  repair?: boolean;
+}
+
+export interface ValidationResult {
+  data: ArchiveDocument;
+  fixes: string[];
+}
+
+export interface BeatFilter {
+  query?: string;
+  person?: string;
+  tag?: string;
+  featured?: boolean;
+  from?: string;
+  to?: string;
+}
+
+export interface PersonStat {
+  person: PersonRecord;
+  linked: BeatRecord[];
+  count: number;
+  featured: number;
 }
