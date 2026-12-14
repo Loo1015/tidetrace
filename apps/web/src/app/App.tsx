@@ -1,12 +1,20 @@
+import type { ArchiveDocument } from '@tidetrace/core';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../components/AppShell';
 import { FeaturePlaceholder } from '../components/FeaturePlaceholder';
 import { MobileGuidancePage } from '../components/MobileGuidancePage';
 import { SkyCanvas } from '../components/SkyCanvas';
 import { ToastHost } from '../components/ToastHost';
+import { MemorialPage } from '../features/memorial/MemorialPage';
+import { PeoplePage } from '../features/people/PeoplePage';
+import { PersonDetailPage } from '../features/people/PersonDetailPage';
+import { StarMapPage } from '../features/starmap/StarMapPage';
+import { ActDetailPage } from '../features/timeline/ActDetailPage';
+import { TimelinePage } from '../features/timeline/TimelinePage';
 import { WelcomePage } from '../features/welcome/WelcomePage';
+import { isEditableTarget } from '../lib/dom-utils';
 import { useArchiveStore } from '../stores/archive-store';
-import { routeToSkyScene, useHashRoute } from '../stores/router';
+import { type AppRoute, routeToSkyScene, useHashRoute } from '../stores/router';
 import { useUiStore } from '../stores/ui-store';
 
 const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
@@ -18,12 +26,25 @@ function getInitialMobileMatch(): boolean {
   return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
 }
 
-function isEditableTarget(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName.toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
-  if (target.isContentEditable) return true;
-  return target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') !== null;
+function renderActiveRoute(route: AppRoute, archive: ArchiveDocument) {
+  switch (route.name) {
+    case 'timeline':
+      return <TimelinePage archive={archive} />;
+    case 'act':
+      return <ActDetailPage archive={archive} actId={route.actId} />;
+    case 'people':
+      return <PeoplePage archive={archive} />;
+    case 'person':
+      return <PersonDetailPage archive={archive} personId={route.personId} />;
+    case 'starmap':
+      return <StarMapPage archive={archive} />;
+    case 'memorial':
+      return <MemorialPage archive={archive} />;
+    case 'desk':
+    case 'archive':
+    default:
+      return <FeaturePlaceholder route={route} archive={archive} />;
+  }
 }
 
 export function App() {
@@ -38,6 +59,13 @@ export function App() {
   useEffect(() => {
     void probeBrowser();
   }, [probeBrowser]);
+
+  // B6.5：切档、关闭档案或切换路由时强制清理抽屉与灯箱，避免 SkyCanvas 滞留 dusk 状态
+  const archiveId = archive?.archiveId ?? null;
+  const hasArchive = archive !== null;
+  useEffect(() => {
+    useUiStore.getState().resetOverlays();
+  }, [archiveId, hasArchive, route]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
@@ -86,7 +114,7 @@ export function App() {
         </>
       ) : (
         <AppShell route={route} archive={archive}>
-          <FeaturePlaceholder route={route} archive={archive} />
+          {renderActiveRoute(route, archive)}
         </AppShell>
       )}
     </>

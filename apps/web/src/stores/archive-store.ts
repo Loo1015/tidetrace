@@ -70,6 +70,7 @@ export interface ArchiveState {
   storeLabel: string;
   readOnly: boolean;
   version: number;
+  mediaEpoch: number;
   archive: ArchiveDocument | null;
   history: GenerationSummary[];
   browserSummary: BrowserArchiveProbe | null;
@@ -133,19 +134,20 @@ const runtime = new ArchiveRuntime();
 export const useArchiveStore = create<ArchiveState>((set, get) => {
   const applyOpened = (session: OpenedSession): void => {
     runtime.activate(session.store);
-    set({
+    set((state) => ({
       status: 'ready',
       saveState: 'saved',
       storeKind: session.store.kind,
       storeLabel: session.store.label,
       readOnly: Boolean(session.store.readOnly || session.snapshot.readOnly),
       version: session.snapshot.version,
+      mediaEpoch: state.mediaEpoch + 1,
       archive: session.snapshot.archive,
       history: session.history,
       warningMessage: session.warningMessage,
       errorMessage: null,
       canUndo: false,
-    });
+    }));
   };
 
   const commitWrite = async (
@@ -163,14 +165,15 @@ export const useArchiveStore = create<ArchiveState>((set, get) => {
       runtime.undoSnapshot = nextUndo;
       const history = await readStoreHistory(store);
       if (runtime.sessionToken !== token) return false;
-      set({
+      set((state) => ({
         archive: saved.archive,
         version: saved.version,
+        mediaEpoch: revokeMedia ? state.mediaEpoch + 1 : state.mediaEpoch,
         history,
         saveState: 'just-saved',
         canUndo: runtime.undoSnapshot !== null,
         errorMessage: null,
-      });
+      }));
       runtime.scheduleJustSaved(token, () => {
         if (get().saveState === 'just-saved') set({ saveState: 'saved' });
       });
@@ -186,12 +189,14 @@ export const useArchiveStore = create<ArchiveState>((set, get) => {
   const beginOpening = (teardownFirst: boolean): number => {
     const token = runtime.nextToken();
     if (teardownFirst) runtime.teardown();
-    set({
+    set((state) => ({
       status: 'loading',
       errorMessage: null,
       warningMessage: null,
-      ...(teardownFirst ? { archive: null, canUndo: false } : {}),
-    });
+      ...(teardownFirst
+        ? { archive: null, canUndo: false, mediaEpoch: state.mediaEpoch + 1 }
+        : {}),
+    }));
     return token;
   };
 
@@ -202,6 +207,7 @@ export const useArchiveStore = create<ArchiveState>((set, get) => {
     storeLabel: '',
     readOnly: false,
     version: 0,
+    mediaEpoch: 0,
     archive: null,
     history: [],
     browserSummary: null,
@@ -294,19 +300,20 @@ export const useArchiveStore = create<ArchiveState>((set, get) => {
     closeArchiveToWelcome: () => {
       runtime.nextToken();
       runtime.teardown();
-      set({
+      set((state) => ({
         status: 'idle',
         saveState: 'saved',
         storeKind: null,
         storeLabel: '',
         readOnly: false,
         version: 0,
+        mediaEpoch: state.mediaEpoch + 1,
         archive: null,
         history: [],
         errorMessage: null,
         warningMessage: null,
         canUndo: false,
-      });
+      }));
       navigateTo('#/welcome');
       void get().probeBrowser();
     },

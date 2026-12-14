@@ -5,6 +5,8 @@ import '@tidetrace/ui-tokens/cards.css';
 import '@tidetrace/ui-tokens/sky.css';
 import '../styles/base.css';
 import '../styles/shell.css';
+import '../styles/overlays.css';
+import '../styles/views.css';
 
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

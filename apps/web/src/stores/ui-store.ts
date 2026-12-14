@@ -1,3 +1,4 @@
+import type { MediaRef } from '@tidetrace/core';
 import { type ThemeId, isThemeId } from '@tidetrace/ui-tokens';
 import { create } from 'zustand';
 
@@ -16,19 +17,24 @@ export const THEME_COLORS: Readonly<Record<ThemeId, string>> = {
   d: '#23162b',
 };
 
-export interface DrawerState {
-  readonly kind: string;
-  readonly targetId?: string;
-  readonly payload?: Readonly<Record<string, unknown>>;
+export type DrawerState =
+  | { readonly kind: 'beat'; readonly beatId: string }
+  | { readonly kind: 'act'; readonly actId: string }
+  | { readonly kind: 'person'; readonly personId: string }
+  | { readonly kind: 'self' };
+
+export interface LightboxMediaItem {
+  readonly media: MediaRef;
+  readonly beatId?: string;
+  readonly beatTitle?: string;
+  readonly date?: string;
+  readonly place?: string;
+  readonly actTitle?: string;
 }
 
 export interface LightboxState {
-  readonly beatId?: string;
-  readonly mediaId?: string;
-  readonly sha256?: string;
-  readonly mime?: string;
-  readonly caption?: string;
-  readonly index?: number;
+  readonly items: readonly LightboxMediaItem[];
+  readonly index: number;
 }
 
 export interface ToastAction {
@@ -72,7 +78,9 @@ export interface UiState {
   openDrawer: (drawer: DrawerState) => void;
   closeDrawer: () => void;
   openLightbox: (lightbox: LightboxState) => void;
+  setLightboxIndex: (index: number) => void;
   closeLightbox: () => void;
+  resetOverlays: () => void;
   setBypassMobileGuidance: (bypass: boolean) => void;
   pushToast: (input: PushToastInput) => string;
   dismissToast: (id: string) => void;
@@ -204,8 +212,37 @@ export const useUiStore = create<UiState>((set, get) => ({
   openDrawer: (drawer) => set({ drawer }),
   closeDrawer: () => set({ drawer: null }),
 
-  openLightbox: (lightbox) => set({ lightbox }),
+  openLightbox: (lightbox) => {
+    if (lightbox.items.length === 0) {
+      set({ lightbox: null });
+      return;
+    }
+    const rawIdx = Number.isFinite(lightbox.index) ? Math.trunc(lightbox.index) : 0;
+    const clamped = Math.max(0, Math.min(lightbox.items.length - 1, rawIdx));
+    set({
+      lightbox: {
+        items: [...lightbox.items],
+        index: clamped,
+      },
+    });
+  },
+  setLightboxIndex: (index) =>
+    set((state) => {
+      const current = state.lightbox;
+      if (!current || current.items.length === 0) return state;
+      const len = current.items.length;
+      const safe = Number.isFinite(index) ? Math.trunc(index) : 0;
+      const wrapped = ((safe % len) + len) % len;
+      if (wrapped === current.index) return state;
+      return {
+        lightbox: {
+          items: current.items,
+          index: wrapped,
+        },
+      };
+    }),
   closeLightbox: () => set({ lightbox: null }),
+  resetOverlays: () => set({ drawer: null, lightbox: null }),
 
   setBypassMobileGuidance: (bypassMobileGuidance) => set({ bypassMobileGuidance }),
 

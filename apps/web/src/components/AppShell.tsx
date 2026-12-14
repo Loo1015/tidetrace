@@ -4,6 +4,8 @@ import { type ReactNode, useEffect, useMemo } from 'react';
 import { useArchiveStore } from '../stores/archive-store';
 import type { AppRoute } from '../stores/router';
 import { useUiStore } from '../stores/ui-store';
+import { DetailDrawer } from './DetailDrawer';
+import { Lightbox } from './Lightbox';
 import { ToastHost } from './ToastHost';
 import { VectorIcon } from './VectorIcon';
 
@@ -232,6 +234,8 @@ export function AppShell({ route, archive, children }: AppShellProps) {
         {children}
       </main>
 
+      <DetailDrawer archive={archive} />
+      <Lightbox />
       <ToastHost />
     </div>
   );
