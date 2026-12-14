@@ -1,0 +1,46 @@
+@layer themes {
+  :root,
+  :root[data-theme='a'] {
+    --bg-sky: #1c1230;
+    --bg-sky-2: #2a1c3d;
+    --ink: #fbf4ea;
+    --ink-muted: rgba(251, 244, 234, 0.72);
+    --accent: #ffcf8d;
+    --paper: #fbf1e3;
+    --paper-ink: #3c2822;
+    --hairline: rgba(255, 226, 190, 0.34);
+  }
+
+  :root[data-theme='b'] {
+    --bg-sky: #141013;
+    --bg-sky-2: #241918;
+    --ink: #f4e8d8;
+    --ink-muted: rgba(244, 232, 216, 0.7);
+    --accent: #f2b46b;
+    --paper: #1e1819;
+    --paper-ink: #f4e8d8;
+    --hairline: rgba(242, 180, 107, 0.32);
+  }
+
+  :root[data-theme='c'] {
+    --bg-sky: #0b1020;
+    --bg-sky-2: #162038;
+    --ink: #edf2ff;
+    --ink-muted: rgba(237, 242, 255, 0.72);
+    --accent: #bcd2ff;
+    --paper: #131b2e;
+    --paper-ink: #edf2ff;
+    --hairline: rgba(188, 210, 255, 0.28);
+  }
+
+  :root[data-theme='d'] {
+    --bg-sky: #23162b;
+    --bg-sky-2: #3b2434;
+    --ink: #fff4e8;
+    --ink-muted: rgba(255, 244, 232, 0.76);
+    --accent: #ffcf8d;
+    --paper: #fbf1e3;
+    --paper-ink: #3c2822;
+    --hairline: rgba(255, 226, 190, 0.38);
+  }
+}

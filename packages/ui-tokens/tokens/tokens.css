@@ -1,0 +1,15 @@
+@layer tokens {
+  :root {
+    --f-display: 'LLWenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif;
+    --f-num: 'LLCormorant', Georgia, serif;
+    --f-ui: system-ui, -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --radius-card: 16px;
+    --radius-pill: 999px;
+    --z-sky: 0;
+    --z-app: 2;
+    --z-nav: 40;
+    --z-sheet: 80;
+    --z-modal: 120;
+    --z-toast: 160;
+  }
+}

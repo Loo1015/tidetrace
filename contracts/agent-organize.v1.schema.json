@@ -1,0 +1,280 @@
+{
+  "$defs": {
+    "ActOption": {
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "ActOption",
+      "type": "object"
+    },
+    "ActSelectPrompt": {
+      "properties": {
+        "label": {
+          "title": "Label",
+          "type": "string"
+        },
+        "options": {
+          "items": {
+            "$ref": "#/$defs/ActOption"
+          },
+          "title": "Options",
+          "type": "array"
+        },
+        "recommendedId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recommendedid"
+        },
+        "type": {
+          "const": "act_select",
+          "default": "act_select",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "title": "ActSelectPrompt",
+      "type": "object"
+    },
+    "AgentDraft": {
+      "properties": {
+        "date": {
+          "default": "",
+          "title": "Date",
+          "type": "string"
+        },
+        "datePrecision": {
+          "default": "",
+          "enum": [
+            "year",
+            "month",
+            "day",
+            ""
+          ],
+          "title": "Dateprecision",
+          "type": "string"
+        },
+        "featured": {
+          "default": false,
+          "title": "Featured",
+          "type": "boolean"
+        },
+        "felt": {
+          "default": "",
+          "title": "Felt",
+          "type": "string"
+        },
+        "happened": {
+          "default": "",
+          "title": "Happened",
+          "type": "string"
+        },
+        "later": {
+          "default": "",
+          "title": "Later",
+          "type": "string"
+        },
+        "place": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Place",
+          "type": "string"
+        },
+        "rawTranscript": {
+          "default": "",
+          "title": "Rawtranscript",
+          "type": "string"
+        },
+        "suggestedActId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Suggestedactid"
+        },
+        "suggestedPersonIds": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Suggestedpersonids",
+          "type": "array"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "title": {
+          "default": "",
+          "maxLength": 160,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "title": "AgentDraft",
+      "type": "object"
+    },
+    "MetaConfirmPrompt": {
+      "properties": {
+        "fields": {
+          "items": {
+            "enum": [
+              "date",
+              "place",
+              "featured"
+            ],
+            "type": "string"
+          },
+          "title": "Fields",
+          "type": "array"
+        },
+        "type": {
+          "const": "meta_confirm",
+          "default": "meta_confirm",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "title": "MetaConfirmPrompt",
+      "type": "object"
+    },
+    "PersonCandidate": {
+      "properties": {
+        "alias": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alias"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "PersonCandidate",
+      "type": "object"
+    },
+    "PersonDisambiguatePrompt": {
+      "properties": {
+        "allowCreate": {
+          "default": true,
+          "title": "Allowcreate",
+          "type": "boolean"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/PersonCandidate"
+          },
+          "title": "Candidates",
+          "type": "array"
+        },
+        "mention": {
+          "title": "Mention",
+          "type": "string"
+        },
+        "type": {
+          "const": "person_disambiguate",
+          "default": "person_disambiguate",
+          "title": "Type",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mention"
+      ],
+      "title": "PersonDisambiguatePrompt",
+      "type": "object"
+    }
+  },
+  "description": "POST /api/agent/organize 强约束响应契约（前后台双 Agent 协议 v1）。",
+  "properties": {
+    "draft": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AgentDraft"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "mode": {
+      "enum": [
+        "quick_record",
+        "companion_chat",
+        "companion_wrapup"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "prompts": {
+      "items": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/ActSelectPrompt"
+          },
+          {
+            "$ref": "#/$defs/PersonDisambiguatePrompt"
+          },
+          {
+            "$ref": "#/$defs/MetaConfirmPrompt"
+          }
+        ]
+      },
+      "title": "Prompts",
+      "type": "array"
+    },
+    "reply": {
+      "title": "Reply",
+      "type": "string"
+    }
+  },
+  "required": [
+    "mode",
+    "reply"
+  ],
+  "title": "AgentOrganizeResponse",
+  "type": "object"
+}

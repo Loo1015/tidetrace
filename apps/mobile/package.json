@@ -1,0 +1,15 @@
+{
+  "name": "@tidetrace/mobile",
+  "version": "0.3.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "description": "汐迹 Capacitor 移动端 App 壳层（iOS / Android）",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tidetrace/core": "workspace:*",
+    "@tidetrace/engines": "workspace:*",
+    "@tidetrace/ui-tokens": "workspace:*"
+  }
+}

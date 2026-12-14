@@ -1,0 +1,18 @@
+{
+  "format": "lifeline-archive",
+  "version": 1,
+  "archiveId": "00000000-0000-4000-8000-000000000001",
+  "rev": 1,
+  "savedAt": "2026-12-14T15:00:00.000Z",
+  "meta": {
+    "title": "最小测试样本档案",
+    "fictional": true,
+    "createdAt": "2026-12-14T15:00:00.000Z",
+    "rootSortMode": "date",
+    "migratedPrivacy": false
+  },
+  "acts": [],
+  "scenes": [],
+  "beats": [],
+  "persons": []
+}

@@ -1,0 +1,574 @@
+{
+  "$defs": {
+    "ActRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "end": {
+          "default": "",
+          "title": "End",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "default": 0,
+          "title": "Order",
+          "type": "number"
+        },
+        "sortMode": {
+          "default": "date",
+          "enum": [
+            "date",
+            "manual"
+          ],
+          "title": "Sortmode",
+          "type": "string"
+        },
+        "start": {
+          "default": "",
+          "title": "Start",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "ActRecord",
+      "type": "object"
+    },
+    "ArchiveMeta": {
+      "additionalProperties": false,
+      "properties": {
+        "createdAt": {
+          "title": "Createdat",
+          "type": "string"
+        },
+        "fictional": {
+          "default": false,
+          "title": "Fictional",
+          "type": "boolean"
+        },
+        "migratedPrivacy": {
+          "default": false,
+          "title": "Migratedprivacy",
+          "type": "boolean"
+        },
+        "personCategories": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Personcategories"
+        },
+        "personCategoryColors": {
+          "anyOf": [
+            {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Personcategorycolors"
+        },
+        "rootSortMode": {
+          "default": "date",
+          "enum": [
+            "date",
+            "manual"
+          ],
+          "title": "Rootsortmode",
+          "type": "string"
+        },
+        "self": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SelfProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "createdAt"
+      ],
+      "title": "ArchiveMeta",
+      "type": "object"
+    },
+    "BeatRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "actId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actid"
+        },
+        "createdAt": {
+          "title": "Createdat",
+          "type": "string"
+        },
+        "date": {
+          "default": "",
+          "title": "Date",
+          "type": "string"
+        },
+        "featured": {
+          "default": false,
+          "title": "Featured",
+          "type": "boolean"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "media": {
+          "items": {
+            "$ref": "#/$defs/MediaRef"
+          },
+          "title": "Media",
+          "type": "array"
+        },
+        "onTimeline": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ontimeline"
+        },
+        "order": {
+          "default": 0,
+          "title": "Order",
+          "type": "number"
+        },
+        "people": {
+          "items": {
+            "type": "string"
+          },
+          "title": "People",
+          "type": "array"
+        },
+        "place": {
+          "default": "",
+          "title": "Place",
+          "type": "string"
+        },
+        "sceneId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sceneid"
+        },
+        "source": {
+          "default": "desk",
+          "enum": [
+            "desk",
+            "quick",
+            "agent",
+            "import-v060"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "sourceText": {
+          "default": "",
+          "title": "Sourcetext",
+          "type": "string"
+        },
+        "story": {
+          "$ref": "#/$defs/BeatStory"
+        },
+        "tags": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tags",
+          "type": "array"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        },
+        "updatedAt": {
+          "title": "Updatedat",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "createdAt",
+        "updatedAt"
+      ],
+      "title": "BeatRecord",
+      "type": "object"
+    },
+    "BeatStory": {
+      "additionalProperties": false,
+      "properties": {
+        "felt": {
+          "default": "",
+          "title": "Felt",
+          "type": "string"
+        },
+        "happened": {
+          "default": "",
+          "title": "Happened",
+          "type": "string"
+        },
+        "later": {
+          "default": "",
+          "title": "Later",
+          "type": "string"
+        }
+      },
+      "title": "BeatStory",
+      "type": "object"
+    },
+    "MediaRef": {
+      "additionalProperties": false,
+      "properties": {
+        "caption": {
+          "default": "",
+          "title": "Caption",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "photo",
+            "video",
+            "attachment"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "original": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Original",
+          "type": "string"
+        },
+        "preview": {
+          "default": "",
+          "title": "Preview",
+          "type": "string"
+        },
+        "previewType": {
+          "default": "",
+          "enum": [
+            "",
+            "image/webp",
+            "image/png",
+            "image/jpeg"
+          ],
+          "title": "Previewtype",
+          "type": "string"
+        },
+        "visible": {
+          "default": true,
+          "title": "Visible",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "original"
+      ],
+      "title": "MediaRef",
+      "type": "object"
+    },
+    "PersonRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "aliases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Aliases",
+          "type": "array"
+        },
+        "avatar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "birthday": {
+          "default": "",
+          "title": "Birthday",
+          "type": "string"
+        },
+        "categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "contact": {
+          "default": "",
+          "title": "Contact",
+          "type": "string"
+        },
+        "hobbies": {
+          "default": "",
+          "title": "Hobbies",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "role": {
+          "default": "",
+          "title": "Role",
+          "type": "string"
+        },
+        "starred": {
+          "default": false,
+          "title": "Starred",
+          "type": "boolean"
+        },
+        "view": {
+          "default": "",
+          "title": "View",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "PersonRecord",
+      "type": "object"
+    },
+    "SceneRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "actId": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Actid"
+        },
+        "end": {
+          "default": "",
+          "title": "End",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "order": {
+          "default": 0,
+          "title": "Order",
+          "type": "number"
+        },
+        "sortMode": {
+          "default": "date",
+          "enum": [
+            "date",
+            "manual"
+          ],
+          "title": "Sortmode",
+          "type": "string"
+        },
+        "start": {
+          "default": "",
+          "title": "Start",
+          "type": "string"
+        },
+        "summary": {
+          "default": "",
+          "title": "Summary",
+          "type": "string"
+        },
+        "title": {
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title"
+      ],
+      "title": "SceneRecord",
+      "type": "object"
+    },
+    "SelfProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "avatar": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MediaRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "bio": {
+          "default": "",
+          "title": "Bio",
+          "type": "string"
+        },
+        "birthday": {
+          "default": "",
+          "title": "Birthday",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "title": "SelfProfile",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "汐迹 · Tidetrace 档案数据模型 v1（100% 兼容 lifeline-archive v1）。",
+  "properties": {
+    "acts": {
+      "items": {
+        "$ref": "#/$defs/ActRecord"
+      },
+      "title": "Acts",
+      "type": "array"
+    },
+    "archiveId": {
+      "title": "Archiveid",
+      "type": "string"
+    },
+    "beats": {
+      "items": {
+        "$ref": "#/$defs/BeatRecord"
+      },
+      "title": "Beats",
+      "type": "array"
+    },
+    "format": {
+      "const": "lifeline-archive",
+      "default": "lifeline-archive",
+      "title": "Format",
+      "type": "string"
+    },
+    "meta": {
+      "$ref": "#/$defs/ArchiveMeta"
+    },
+    "persons": {
+      "items": {
+        "$ref": "#/$defs/PersonRecord"
+      },
+      "title": "Persons",
+      "type": "array"
+    },
+    "rev": {
+      "minimum": 0,
+      "title": "Rev",
+      "type": "integer"
+    },
+    "savedAt": {
+      "default": "",
+      "title": "Savedat",
+      "type": "string"
+    },
+    "scenes": {
+      "items": {
+        "$ref": "#/$defs/SceneRecord"
+      },
+      "title": "Scenes",
+      "type": "array"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "archiveId",
+    "rev",
+    "meta"
+  ],
+  "title": "ArchiveDocument",
+  "type": "object"
+}

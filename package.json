@@ -1,0 +1,38 @@
+{
+  "name": "tidetrace-workspace",
+  "private": true,
+  "version": "0.3.0-alpha.0",
+  "description": "汐迹 · Tidetrace 客户端工作区（PC Web + Capacitor App + 共享领域内核与引擎）",
+  "license": "AGPL-3.0-or-later",
+  "packageManager": "pnpm@10.12.1",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @tidetrace/web dev",
+    "build": "pnpm --filter @tidetrace/web build",
+    "preview": "pnpm --filter @tidetrace/web preview",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check:arch": "node scripts/check-architecture.mjs",
+    "sync:contracts": "node scripts/sync-contracts.mjs",
+    "verify": "pnpm check:arch && pnpm typecheck && pnpm lint && pnpm test && pnpm build"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["esbuild"]
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.26.0",
+    "@playwright/test": "^1.52.0",
+    "@types/node": "^22.15.0",
+    "eslint": "^9.26.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^16.1.0",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.32.0",
+    "vitest": "^3.1.3"
+  }
+}

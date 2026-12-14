@@ -1,49 +1,34 @@
-# 汐迹 · Tidetrace — 人生记录本
+# Tidetrace (汐迹)
 
-> 本地优先、永不锁死记忆的个人人生时间线与长期记忆底座（内部工程代号：`Lifeline`）。
+Local-first personal life timeline, photo/story archive, and long-term memory workbench.
 
-## 仓库结构（Monorepo）
+- **Server & MCP repo**: [`Loo1015/tidetrace-server`](https://github.com/Loo1015/tidetrace-server)
+- **Official website & docs**: [`Loo1015/tidetrace-website`](https://github.com/Loo1015/tidetrace-website)
+- **Chinese README**: [README_ZH.md](README_ZH.md)
+- **Legacy zero-build vanilla archive**: preserved permanently at Git tag `v0.2.0-vanilla`.
 
-```text
-tidetrace/
-├── frontend/          # 纯原生 JS + CSS 双端 Web 前端（零构建、严格 CSP、兼容离线启动）
-├── backend/           # FastAPI 后端（鉴权、乐观锁与原子追加同步、SHA-256 媒体、多模型 Agent 路由）
-├── deploy/            # Nginx 生产配置模板与运维脚本
-├── docs/              # 架构文档、移动端与双 Agent 规格书
-├── scripts/           # 前端安全/CSP/语法自动化校验脚本
-├── docker-compose.yml # 前后端 + Nginx 一键容器编排
-└── .env.example       # 环境变量配置模板
-```
+## Workspace Layout
 
-## 快速开始
+- `packages/core` (`@tidetrace/core`): Archive v1 schema, validation, domain ops, sync/API client, EXIF & ZIP pipelines.
+- `packages/engines` (`@tidetrace/engines`): Framework-agnostic visual & physics engines (sky canvas, timeline motion, starmap canvas, spring).
+- `packages/ui-tokens` (`@tidetrace/ui-tokens`): Design tokens, 4 twilight themes, and inline SVG vectors.
+- `apps/web` (`@tidetrace/web`): PC Web workbench (Vite + React 19 + TypeScript).
+- `apps/mobile` (`@tidetrace/mobile`): iOS/Android App shell (Capacitor).
+- `apps/miniprogram`: Planned lightweight WeChat Mini Program capture/viewer shell.
+- `contracts/`: Locked OpenAPI & JSON Schema snapshots synced from `tidetrace-server`.
+- `tests/`: Cross-package contract, integration, and Playwright E2E regression suites.
 
-### 1. 前端纯本地预览（零依赖）
-直接运行 `frontend/启动 汐迹.bat`（Windows）或 `frontend/启动 汐迹.command`（macOS），或执行前端质量门禁校验：
-
-```bash
-node scripts/verify-frontend.cjs
-```
-
-### 2. 后端本地开发（Python 3.12+）
+## Quick Start
 
 ```bash
-cp .env.example .env
-cd backend
-# 推荐使用 uv（也可用 python -m venv .venv && pip install -e ".[dev]"）
-uv sync
-uv run uvicorn app.main:app --reload --port 8000
+pnpm install
+pnpm verify
+pnpm dev
 ```
 
-健康检查：`GET http://127.0.0.1:8000/api/health`
+## License
 
-### 3. Docker Compose 一键启动（生产 / 联调）
+Copyright (c) 2026 Loo1015.
 
-```bash
-cp .env.example .env
-docker compose up -d --build
-```
-
-## 核心文档
-
-* [移动端前端与双 Agent 记录架构定型方案（v0.2.0）](docs/MOBILE_AND_AGENT_SPEC.md)
-* [Web 双端上线与云端架构定型方案（v1.3）](docs/ARCHITECTURE_v1.3.md)
+Licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)** — see [LICENSE](LICENSE).
+The copyright holder retains rights to distribute official App Store / commercial builds under separate licensing.
