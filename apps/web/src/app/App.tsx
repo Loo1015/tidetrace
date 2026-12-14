@@ -1,36 +1,94 @@
-import { THEMES, type ThemeId } from '@tidetrace/ui-tokens';
-import { createEmptyArchive } from '@tidetrace/core';
-import { useMemo } from 'react';
+import { useEffect, useState } from 'react';
+import { AppShell } from '../components/AppShell';
+import { FeaturePlaceholder } from '../components/FeaturePlaceholder';
+import { MobileGuidancePage } from '../components/MobileGuidancePage';
+import { SkyCanvas } from '../components/SkyCanvas';
+import { ToastHost } from '../components/ToastHost';
+import { WelcomePage } from '../features/welcome/WelcomePage';
+import { useArchiveStore } from '../stores/archive-store';
+import { routeToSkyScene, useHashRoute } from '../stores/router';
 import { useUiStore } from '../stores/ui-store';
 
+const MOBILE_MEDIA_QUERY = '(max-width: 768px)';
+
+function getInitialMobileMatch(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia(MOBILE_MEDIA_QUERY).matches;
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return true;
+  if (target.isContentEditable) return true;
+  return target.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]') !== null;
+}
+
 export function App() {
-  const theme = useUiStore((s) => s.theme);
-  const setTheme = useUiStore((s) => s.setTheme);
-  const sampleMeta = useMemo(() => createEmptyArchive('汐迹 · 人生记录本', false), []);
+  const route = useHashRoute();
+  const archive = useArchiveStore((s) => s.archive);
+  const probeBrowser = useArchiveStore((s) => s.probeBrowser);
+  const bypassMobileGuidance = useUiStore((s) => s.bypassMobileGuidance);
+  const togglePrivateMode = useUiStore((s) => s.togglePrivateMode);
+
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(getInitialMobileMatch);
+
+  useEffect(() => {
+    void probeBrowser();
+  }, [probeBrowser]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(MOBILE_MEDIA_QUERY);
+    setIsMobileViewport(mq.matches);
+    const onChange = (event: MediaQueryListEvent): void => {
+      setIsMobileViewport(event.matches);
+    };
+    mq.addEventListener('change', onChange);
+    return () => {
+      mq.removeEventListener('change', onChange);
+    };
+  }, []);
+
+  // 全局唯一 P 键隐私隐匿监听器（仅在已打开档案且非输入态时触发）
+  useEffect(() => {
+    if (archive === null) return;
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+      if (event.key !== 'p' && event.key !== 'P') return;
+      if (isEditableTarget(event.target)) return;
+      event.preventDefault();
+      togglePrivateMode();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [archive, togglePrivateMode]);
+
+  const showMobileGuide = isMobileViewport && !bypassMobileGuidance;
+  const skyScene =
+    showMobileGuide || route.name === 'welcome' || archive === null
+      ? 'welcome'
+      : routeToSkyScene(route);
 
   return (
-    <main className="tt-bootstrap-shell">
-      <section className="tt-bootstrap-card">
-        <h1 className="tt-bootstrap-title">{sampleMeta.meta.title}</h1>
-        <p className="tt-bootstrap-sub">
-          潮落有汐迹，心中有希冀。Vite + React 19 + TypeScript 工作区骨架已就绪，历史纯原生基线已封存于
-          {' '}
-          <code>v0.2.0-vanilla</code>。
-        </p>
-        <div className="tt-theme-row" role="group" aria-label="四套暮光主题">
-          {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-            <button
-              key={id}
-              type="button"
-              className="tt-theme-btn"
-              aria-pressed={theme === id}
-              onClick={() => setTheme(id)}
-            >
-              {THEMES[id].name}
-            </button>
-          ))}
-        </div>
-      </section>
-    </main>
+    <>
+      <SkyCanvas route={skyScene} />
+      {showMobileGuide ? (
+        <MobileGuidancePage />
+      ) : route.name === 'welcome' || archive === null ? (
+        <>
+          <WelcomePage />
+          <ToastHost />
+        </>
+      ) : (
+        <AppShell route={route} archive={archive}>
+          <FeaturePlaceholder route={route} archive={archive} />
+        </AppShell>
+      )}
+    </>
   );
 }
