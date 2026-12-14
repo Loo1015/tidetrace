@@ -10,7 +10,9 @@
     },
     "./layers.css": "./tokens/layers.css",
     "./tokens.css": "./tokens/tokens.css",
-    "./themes.css": "./tokens/themes.css"
+    "./themes.css": "./tokens/themes.css",
+    "./cards.css": "./tokens/cards.css",
+    "./sky.css": "./tokens/sky.css"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

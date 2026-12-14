@@ -1,46 +1,269 @@
 @layer themes {
+  /* A · 余晖手札（默认） */
   :root,
   :root[data-theme='a'] {
     --bg-sky: #1c1230;
     --bg-sky-2: #2a1c3d;
-    --ink: #fbf4ea;
+    --dusk-0: #1c1230;
+    --dusk-1: #2a1c3d;
+    --space-0: #3a2350;
+    --space-1: #22163a;
+    --space-2: #140c22;
+
+    --ink: #fff3e2;
+    --ink-2: #f0dcc6;
+    --ink-3: #c9ad9b;
+    --ink-4: #9a8079;
     --ink-muted: rgba(251, 244, 234, 0.72);
     --accent: #ffcf8d;
-    --paper: #fbf1e3;
-    --paper-ink: #3c2822;
+    --accent-2: #f2a95e;
+    --accent-ink: #3b2030;
+    --accent-soft: rgba(255, 207, 141, 0.15);
+    --accent-dim: rgba(255, 207, 141, 0.45);
+    --danger: #e4826f;
+    --warn: #d9a84e;
+    --ok: #9cc58a;
+
+    --glass: rgba(42, 26, 50, 0.58);
+    --glass-2: rgba(48, 30, 56, 0.86);
+    --glass-bd: rgba(255, 224, 190, 0.16);
+    --glass-bd-hi: rgba(255, 224, 190, 0.36);
     --hairline: rgba(255, 226, 190, 0.34);
+    --blur: 16px;
+
+    --paper: #fbf1e3;
+    --paper-2: #f3e3cf;
+    --paper-ink: #3c2822;
+    --wine: #8c4a3c;
+    --seal: #a8402f;
+    --surf: #f8eddd;
+    --surf-2: #efdfca;
+    --surf-ink: #46302a;
+    --surf-ink-2: #6f5246;
+    --surf-ink-3: #a08474;
+    --surf-line: rgba(120, 76, 56, 0.17);
+    --surf-field: rgba(255, 252, 246, 0.6);
+    --surf-accent: #9a4a3b;
+    --surf-accent-ink: #fff7ec;
+
+    --chip-bg: var(--seal);
+    --chip-ink: #fff1e0;
+    --chip-ring: var(--seal);
+    --media-void: #1d1418;
+    --media-placeholder: #4e3547;
+    --line: rgba(241, 230, 216, 0.1);
+    --line-strong: rgba(241, 230, 216, 0.2);
+    --bg-hover: rgba(255, 207, 141, 0.06);
+    --bg-select: rgba(255, 207, 141, 0.14);
+    --ring: 0 0 0 2px var(--accent-dim);
+
+    --wave-ink: #ffe2af;
+    --wave-glow: #ffd391;
+    --wave-spark: #fff4dd;
+    --u1: #ffcf8d;
+    --u2: #c8705a;
+    --u3: #8a6a8a;
+
+    --cat-亲人: #ffbf7a;
+    --cat-朋友: #ffd9b8;
+    --cat-同学: #f4e7a6;
+    --cat-同事: #c9d8ff;
+    --cat-老师: #e6c2ff;
+    --cat-邻居: #ffb0a8;
+    --cat-其他: #e6dccf;
+
+    /* 四层标准卡片 L1–L4 令牌 */
+    --tt-paper-bg: var(--paper);
+    --tt-paper-ink: var(--surf-ink);
+    --tt-paper-ink2: var(--surf-ink-2);
+    --tt-paper-line: var(--surf-line);
+    --tt-mail-bg: rgba(255, 248, 238, 0.085);
+    --tt-mail-bd: rgba(255, 214, 162, 0.38);
+    --tt-glass-bg: rgba(255, 250, 242, 0.08);
+    --tt-glass-bd: rgba(255, 226, 190, 0.36);
+    --tt-sheet-bg: rgba(255, 246, 236, 0.13);
+    --tt-sheet-bd: rgba(255, 226, 190, 0.44);
+    --tt-orn-accent: #d99b56;
+    --tt-seal: #a84232;
   }
 
+  /* B · 暮色放映厅 */
   :root[data-theme='b'] {
+    --f-display: 'Noto Serif SC', 'Source Han Serif SC', 'STSong', 'SimSun', serif;
+    --f-body: 'MiSans', 'HarmonyOS Sans SC', 'Microsoft YaHei UI', sans-serif;
+    --f-quote: var(--f-display);
+    --f-ui: var(--f-body);
+    --fw-display: 800;
+    --ls-display: 0.16em;
+    --fs-page: 38px;
+    --num-style: italic;
+
     --bg-sky: #141013;
     --bg-sky-2: #241918;
-    --ink: #f4e8d8;
+    --ink: #f4ece1;
+    --ink-2: #d8cbbb;
+    --ink-3: #a3958a;
+    --ink-4: #75695f;
     --ink-muted: rgba(244, 232, 216, 0.7);
-    --accent: #f2b46b;
-    --paper: #1e1819;
-    --paper-ink: #f4e8d8;
+    --accent: #ffb35c;
+    --accent-2: #e9773a;
+    --accent-ink: #1c0e05;
+    --accent-soft: rgba(255, 179, 92, 0.13);
+    --accent-dim: rgba(255, 179, 92, 0.45);
+    --ember: #e9773a;
+    --danger: #e2604c;
+    --seal: var(--danger);
+
+    --glass: rgba(14, 10, 14, 0.72);
+    --glass-2: rgba(20, 14, 18, 0.92);
+    --glass-bd: rgba(255, 190, 120, 0.13);
+    --glass-bd-hi: rgba(255, 190, 120, 0.32);
     --hairline: rgba(242, 180, 107, 0.32);
+    --blur: 12px;
+
+    --surf: #17121a;
+    --surf-2: #201922;
+    --paper: var(--surf);
+    --paper-2: var(--surf-2);
+    --paper-ink: #f1e8dc;
+    --surf-ink: #f1e8dc;
+    --surf-ink-2: #cdbfb0;
+    --surf-ink-3: #8f8275;
+    --surf-line: rgba(255, 200, 150, 0.13);
+    --surf-field: rgba(255, 255, 255, 0.04);
+    --surf-accent: #ffb35c;
+    --surf-accent-ink: #1c0e05;
+    --wine: var(--surf-accent);
+
+    --chip-bg: radial-gradient(circle at 50% 40%, #3a2418, #120a0c 70%);
+    --chip-ink: var(--accent);
+    --chip-ring: rgba(255, 179, 92, 0.5);
+    --media-void: #0b0709;
+    --media-placeholder: #1a1216;
+    --line: var(--glass-bd);
+    --line-strong: var(--glass-bd-hi);
+
+    --r-s: 3px;
+    --r-m: 4px;
+    --r-l: 6px;
+    --r-xl: 10px;
+    --r-pill: 4px;
+    --sprocket: repeating-linear-gradient(90deg, transparent 0 7px, rgba(240, 226, 205, 0.82) 7px 17px, transparent 17px 24px);
+    --sprocket-vertical: repeating-linear-gradient(transparent 0 7px, rgba(240, 226, 205, 0.6) 7px 16px, transparent 16px 22px);
+
+    --wave-ink: #ffcc87;
+    --wave-glow: #ff9b49;
+    --wave-spark: #ffe2b5;
+    --u1: #ffb35c;
+    --u2: #e9773a;
+    --u3: #6f8aa0;
+
+    --cat-亲人: #ffb35c;
+    --cat-朋友: #f4ece1;
+    --cat-同学: #ffd9a0;
+    --cat-同事: #8fc6e8;
+    --cat-老师: #e0a0b8;
+    --cat-邻居: #e9773a;
+
+    --tt-paper-bg: #efe7dc;
+    --tt-paper-ink: #3b2a22;
+    --tt-paper-ink2: #6b5246;
+    --tt-orn-accent: #e0a763;
+    --tt-sheet-bg: rgba(255, 244, 230, 0.12);
   }
 
+  /* C · 星河档案馆 */
   :root[data-theme='c'] {
+    --f-display: 'HarmonyOS Sans SC', 'MiSans', 'Microsoft YaHei UI', sans-serif;
+    --f-body: var(--f-display);
+    --f-quote: 'LLWenKai', 'LL WenKai', 'STKaiti', serif;
+    --f-ui: var(--f-display);
+    --fw-display: 400;
+    --ls-display: 0.1em;
+    --num-style: normal;
+
     --bg-sky: #0b1020;
     --bg-sky-2: #162038;
-    --ink: #edf2ff;
+    --ink: #eef3ff;
+    --ink-2: #c3cdea;
+    --ink-3: #8794bb;
+    --ink-4: #5c678c;
     --ink-muted: rgba(237, 242, 255, 0.72);
-    --accent: #bcd2ff;
-    --paper: #131b2e;
-    --paper-ink: #edf2ff;
+    --accent: #a8d4ff;
+    --accent-2: #ffb49a;
+    --accent-ink: #06122a;
+    --accent-soft: rgba(168, 212, 255, 0.13);
+    --accent-dim: rgba(168, 212, 255, 0.45);
+    --ember: #ffb49a;
+    --danger: #ff8d8d;
+    --ok: #8ee6c2;
+    --seal: var(--danger);
+
+    --glass: rgba(14, 20, 50, 0.5);
+    --glass-2: rgba(16, 22, 56, 0.86);
+    --glass-bd: rgba(170, 200, 255, 0.15);
+    --glass-bd-hi: rgba(170, 200, 255, 0.36);
     --hairline: rgba(188, 210, 255, 0.28);
+    --blur: 22px;
+
+    --surf: rgba(15, 21, 52, 0.9);
+    --surf-2: rgba(22, 30, 66, 0.9);
+    --paper: var(--surf);
+    --paper-2: var(--surf-2);
+    --paper-ink: #eef3ff;
+    --surf-ink: #eef3ff;
+    --surf-ink-2: #c3cdea;
+    --surf-ink-3: #8794bb;
+    --surf-line: rgba(170, 200, 255, 0.15);
+    --surf-field: rgba(255, 255, 255, 0.04);
+    --surf-accent: #a8d4ff;
+    --surf-accent-ink: #06122a;
+    --wine: var(--surf-accent);
+
+    --chip-bg: radial-gradient(circle at 50% 35%, #2a3570, #0c1230);
+    --chip-ink: var(--accent);
+    --chip-ring: rgba(168, 212, 255, 0.5);
+    --media-void: #0f1534;
+    --media-placeholder: #12193a;
+    --line: var(--glass-bd);
+    --line-strong: var(--glass-bd-hi);
+
+    --r-s: 10px;
+    --r-m: 14px;
+    --r-l: 20px;
+    --r-xl: 28px;
+    --tick: rgba(190, 215, 255, 0.7);
+
+    --wave-ink: #f2f6ff;
+    --wave-glow: #a8d4ff;
+    --wave-spark: #dcecff;
+    --u1: #a8d4ff;
+    --u2: #8f7bff;
+    --u3: #ffb49a;
+
+    --cat-亲人: #ffd08f;
+    --cat-朋友: #a8d4ff;
+    --cat-同学: #9ef0d6;
+    --cat-同事: #8fb0ff;
+    --cat-老师: #d2b4ff;
+    --cat-邻居: #ffb0c4;
+    --cat-其他: #c3cdea;
+
+    --tt-glass-bd: rgba(196, 218, 255, 0.34);
+    --tt-mail-bd: rgba(186, 212, 255, 0.36);
+    --tt-sheet-bg: rgba(214, 230, 255, 0.11);
+    --tt-sheet-bd: rgba(196, 218, 255, 0.42);
+    --tt-orn-accent: #9fc6ff;
   }
 
+  /* D · 油彩余晖（暖色手札 + 油画天幕底片） */
   :root[data-theme='d'] {
     --bg-sky: #23162b;
     --bg-sky-2: #3b2434;
     --ink: #fff4e8;
     --ink-muted: rgba(255, 244, 232, 0.76);
-    --accent: #ffcf8d;
-    --paper: #fbf1e3;
-    --paper-ink: #3c2822;
     --hairline: rgba(255, 226, 190, 0.38);
+    --tt-glass-bg: rgba(28, 18, 30, 0.24);
+    --tt-sheet-bg: rgba(255, 244, 236, 0.15);
   }
 }

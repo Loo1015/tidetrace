@@ -1,0 +1,299 @@
+@layer base {
+  /* ── 汐迹大气天幕（Sky Engine）图层样式 ── */
+  .tt-sky-host {
+    position: fixed;
+    inset: 0;
+    z-index: var(--z-sky, 0);
+    pointer-events: none;
+  }
+
+  .ll-sky {
+    --hz: 58%;
+    --sun: min(26vh, 210px);
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: strict;
+    isolation: isolate;
+  }
+
+  .ll-sky > * {
+    position: absolute;
+    inset: 0;
+    will-change: opacity;
+  }
+
+  .ll-sky :is(.g, .plate, .pointer-glow) {
+    opacity: 0;
+  }
+
+  .ll-sky .plates {
+    inset: auto;
+    left: 0;
+    top: 0;
+    width: var(--pw, 100%);
+    height: var(--ph, 100%);
+    will-change: transform;
+  }
+
+  .ll-sky .plates-full {
+    inset: -3%;
+    width: 106%;
+    height: 106%;
+    will-change: transform;
+    transition: transform 0.26s ease-out;
+  }
+
+  .ll-sky .plate {
+    position: absolute;
+    inset: 0;
+    background-size: 100% 100%;
+    background-position: 0 0;
+  }
+
+  .ll-sky .plates-full .plate {
+    background-size: cover;
+    background-position: center;
+  }
+
+  .ll-sky .celestial-clip {
+    overflow: hidden;
+    will-change: transform;
+    mix-blend-mode: screen;
+  }
+
+  .ll-sky .celestial-in {
+    position: absolute;
+    inset: 0;
+    will-change: transform;
+  }
+
+  .ll-sky .celestial-in > * {
+    position: absolute;
+    inset: 0;
+    will-change: opacity;
+  }
+
+  .ll-sky canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .ll-sky .milky {
+    mix-blend-mode: screen;
+  }
+
+  .ll-sky .milky-in {
+    position: absolute;
+    inset: -6%;
+    animation: llDrift 140s ease-in-out infinite alternate;
+  }
+
+  .ll-sky .st {
+    position: absolute;
+    inset: -3%;
+    width: 106%;
+    height: 106%;
+  }
+
+  .ll-sky :is(.milky, .st) {
+    will-change: transform, opacity;
+    transition: transform 0.26s ease-out;
+  }
+
+  .ll-sky .st1 {
+    animation: llTw 5.5s ease-in-out infinite alternate;
+  }
+
+  .ll-sky .st2 {
+    animation: llTw 8s ease-in-out -3s infinite alternate;
+  }
+
+  .ll-sky .st3 {
+    animation: llTw 3.6s ease-in-out -1s infinite alternate;
+  }
+
+  .ll-sky .spark {
+    position: absolute;
+    inset: auto;
+    width: 18px;
+    height: 18px;
+    margin: -9px;
+    background:
+      radial-gradient(circle, #fff 0 1.2px, rgba(255, 255, 255, 0.55) 2px, transparent 5px),
+      linear-gradient(90deg, transparent 46%, rgba(255, 255, 255, 0.75) 50%, transparent 54%),
+      linear-gradient(0deg, transparent 46%, rgba(255, 255, 255, 0.75) 50%, transparent 54%);
+    animation: llSpark 4.8s ease-in-out infinite;
+  }
+
+  .ll-sky .venus {
+    position: absolute;
+    left: 22%;
+    top: calc(var(--hz) - 15%);
+    width: 5px;
+    height: 5px;
+    margin: -2.5px;
+    border-radius: 50%;
+    background: #fffaf0;
+    box-shadow:
+      0 0 10px 3px rgba(255, 240, 210, 0.7),
+      0 0 26px 8px rgba(255, 220, 180, 0.25);
+  }
+
+  .ll-sky .sunclip {
+    bottom: auto;
+    height: var(--hz);
+    overflow: hidden;
+  }
+
+  .ll-sky .sun {
+    position: absolute;
+    left: 68%;
+    top: 100%;
+    width: var(--sun);
+    height: var(--sun);
+    margin-left: calc(var(--sun) / -2);
+    border-radius: 50%;
+    box-shadow: var(--sun-shadow);
+    will-change: transform, opacity;
+  }
+
+  .ll-sky .halo {
+    inset: auto;
+    left: 68%;
+    top: var(--hz);
+    width: 120vmax;
+    height: 80vmax;
+    transform: translate(-50%, -50%);
+    will-change: opacity, transform;
+  }
+
+  .ll-sky .moon {
+    inset: auto;
+    left: 78%;
+    top: 18%;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    box-shadow: var(--moon-shadow);
+    will-change: transform, opacity;
+  }
+
+  .ll-sky :is(.ridges, .sunclip, .venus-wrap, .reflection, .dawn) {
+    will-change: transform, opacity;
+  }
+
+  .ll-sky .ridges svg {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 11%;
+    top: calc(var(--hz) - 10.9%);
+  }
+
+  .ll-sky .near-wrap svg {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    bottom: -1%;
+    height: 24%;
+  }
+
+  .ll-sky .reflection {
+    top: var(--hz);
+    background: radial-gradient(ellipse 16% 100% at 68% 0%, var(--reflection), transparent 75%);
+  }
+
+  .ll-sky .safelight {
+    background: radial-gradient(ellipse 60% 55% at 8% 104%, var(--safe), transparent 70%);
+  }
+
+  .ll-sky .dawn {
+    background: radial-gradient(ellipse 85% 20% at 50% var(--hz), var(--dawn), transparent 70%);
+  }
+
+  .ll-sky .grid {
+    opacity: 0;
+    background-image:
+      linear-gradient(rgba(170, 190, 255, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(170, 190, 255, 0.06) 1px, transparent 1px);
+    background-size: 120px 120px;
+    mask-image: radial-gradient(ellipse at 50% 30%, #000, transparent 75%);
+  }
+
+  .ll-sky .flare {
+    inset: auto;
+    left: 68%;
+    top: var(--hz);
+    width: 160vw;
+    height: 3px;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(90deg, transparent, rgba(255, 200, 140, 0.55) 50%, transparent);
+    filter: blur(1px);
+  }
+
+  .ll-sky .pointer-glow {
+    inset: 0 auto auto 0;
+    width: 340px;
+    height: 340px;
+    background: radial-gradient(circle, rgba(255, 205, 118, 0.125), transparent 67%);
+    transition:
+      opacity 0.18s ease-out,
+      transform 0.16s ease-out;
+    will-change: transform, opacity;
+  }
+
+  .ll-sky .vig {
+    background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 55%, rgba(6, 3, 12, 0.55));
+  }
+
+  .ll-sky.fading-out {
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 0.6s ease-out;
+    pointer-events: none;
+  }
+
+  @keyframes llTw {
+    from {
+      opacity: 0.45;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes llSpark {
+    0%,
+    100% {
+      opacity: 0.25;
+      transform: scale(0.55) rotate(0deg);
+    }
+    50% {
+      opacity: 1;
+      transform: scale(1) rotate(45deg);
+    }
+  }
+
+  @keyframes llDrift {
+    from {
+      transform: rotate(-1.2deg) translate3d(-1%, 0, 0);
+    }
+    to {
+      transform: rotate(1.2deg) translate3d(1%, 0, 0);
+    }
+  }
+}
+
+@layer overrides {
+  .ll-sky.reduced * {
+    animation: none;
+    transition: none;
+  }
+
+  .ll-sky.paused * {
+    animation-play-state: paused;
+  }
+}

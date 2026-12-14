@@ -1,0 +1,284 @@
+@layer components {
+  /* ==========================================================================
+     汐迹 · Tidetrace 四层标准卡片模板系统（L1–L4）
+     所有新建卡片优先选用以下 4 层模板，内置窄屏防溢出与四套天幕主题适配。
+     ========================================================================== */
+
+  .tt-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .tt-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .tt-card-eyebrow {
+    margin: 0 0 4px;
+    font: 400 10.5px/1.2 var(--f-ui, sans-serif);
+    letter-spacing: 0.34em;
+    opacity: 0.72;
+  }
+
+  .tt-card-title {
+    margin: 0;
+    font: 400 17px/1.35 var(--f-display, serif);
+    letter-spacing: 0.08em;
+  }
+
+  .tt-card-meta {
+    margin: 4px 0 0;
+    font: 400 12px/1.5 var(--f-ui, sans-serif);
+    opacity: 0.72;
+  }
+
+  .tt-card-body {
+    min-width: 0;
+    font: 400 13.5px/1.65 var(--f-body, serif);
+  }
+
+  .tt-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    min-width: 0;
+  }
+
+  .tt-card-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font: 400 11px/1.2 var(--f-ui, sans-serif);
+    letter-spacing: 0.08em;
+    border: 0.5px solid currentColor;
+    opacity: 0.85;
+  }
+
+  /* ── L1 · 记忆相纸卡 ── */
+  .tt-card-paper {
+    padding: 14px 14px 16px;
+    border-radius: 3px;
+    background: var(--fiber, none), var(--noise, none), var(--tt-paper-bg);
+    color: var(--tt-paper-ink);
+    text-shadow: none;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.62),
+      inset 0 0 0 0.5px var(--tt-paper-line),
+      0 14px 28px -10px rgba(40, 10, 30, 0.62),
+      0 2px 4px rgba(40, 10, 30, 0.28);
+  }
+
+  .tt-card-paper .tt-card-meta,
+  .tt-card-paper .tt-card-eyebrow {
+    color: var(--tt-paper-ink2);
+    opacity: 1;
+  }
+
+  .tt-card-paper.is-tilted {
+    transform: rotate(-1.2deg);
+  }
+
+  .tt-card-paper .tt-orn-tape {
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    width: 92px;
+    height: 28px;
+    transform: translateX(-50%) rotate(-2.4deg);
+    color: rgba(255, 224, 174, 0.82);
+    filter: drop-shadow(0 1px 2px rgba(40, 18, 10, 0.18));
+    pointer-events: none;
+  }
+
+  .tt-card-paper .tt-orn-corner {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    color: rgba(154, 112, 74, 0.45);
+    pointer-events: none;
+  }
+
+  .tt-card-paper .tt-orn-corner.tl {
+    top: 6px;
+    left: 6px;
+  }
+
+  .tt-card-paper .tt-orn-corner.br {
+    right: 6px;
+    bottom: 6px;
+    transform: rotate(180deg);
+  }
+
+  /* ── L2 · 信笺与邮筒卡 ── */
+  .tt-card-mail {
+    padding: 16px 16px 15px;
+    border-radius: 16px 16px 12px 12px;
+    background: var(--tt-mail-bg);
+    border: 1px solid var(--tt-mail-bd);
+    box-shadow: inset 0 1px 0 rgba(255, 236, 210, 0.14);
+  }
+
+  .tt-card-mail.is-empty {
+    align-items: center;
+    text-align: center;
+    padding: 22px 18px;
+    border-style: dashed;
+    border-width: 1.5px;
+    background: rgba(255, 240, 220, 0.04);
+  }
+
+  .tt-card-mail .tt-orn-postmark {
+    position: absolute;
+    top: 10px;
+    right: 12px;
+    width: 44px;
+    height: 44px;
+    color: var(--tt-orn-accent);
+    opacity: 0.34;
+    pointer-events: none;
+  }
+
+  .tt-card-mail .tt-orn-seal {
+    width: 24px;
+    height: 24px;
+    color: var(--tt-seal);
+    flex: none;
+  }
+
+  .tt-card-mail .tt-orn-illus {
+    width: 44px;
+    height: 44px;
+    color: var(--tt-orn-accent);
+    opacity: 0.88;
+    margin-bottom: 2px;
+  }
+
+  /* ── L3 · 浮光磨砂功能卡 ── */
+  .tt-card-glass {
+    padding: 16px 18px;
+    border-radius: 22px;
+    background: var(--tt-glass-bg);
+    backdrop-filter: blur(18px) saturate(1.4);
+    -webkit-backdrop-filter: blur(18px) saturate(1.4);
+    box-shadow:
+      inset 0 0 0 0.5px var(--tt-glass-bd),
+      0 18px 34px -24px rgba(0, 0, 0, 0.58);
+  }
+
+  .tt-card-glass .tt-orn-constellation {
+    position: absolute;
+    top: 8px;
+    right: 10px;
+    width: 56px;
+    height: 36px;
+    color: var(--tt-orn-accent);
+    opacity: 0.32;
+    pointer-events: none;
+  }
+
+  .tt-card-facts {
+    display: grid;
+    grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+    gap: 6px 14px;
+    margin: 0;
+    font-size: 12.5px;
+    min-width: 0;
+  }
+
+  .tt-card-facts dt {
+    opacity: 0.62;
+    min-width: 0;
+  }
+
+  .tt-card-facts dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* ── L4 · 速览与决策浮卡 ── */
+  .tt-card-sheet {
+    padding: 16px 18px 14px;
+    border-radius: 24px;
+    background: var(--tt-sheet-bg);
+    backdrop-filter: blur(24px) saturate(1.5);
+    -webkit-backdrop-filter: blur(24px) saturate(1.5);
+    box-shadow:
+      inset 0 0 0 0.5px var(--tt-sheet-bd),
+      0 22px 44px -16px rgba(0, 0, 0, 0.65);
+  }
+
+  .tt-card-sheet .tt-card-scroll {
+    min-width: 0;
+    max-height: 52dvh;
+    overflow-y: auto;
+  }
+
+  .tt-card-sheet .tt-card-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 0.5px solid rgba(255, 226, 190, 0.2);
+  }
+
+  .tt-orn-divider {
+    display: block;
+    width: 100%;
+    height: 12px;
+    color: var(--tt-orn-accent);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
+  .tt-vec {
+    display: inline-block;
+    flex: none;
+    vertical-align: middle;
+  }
+
+  @media (max-width: 900px) {
+    .tt-card-glass .tt-card-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .tt-card-glass .tt-card-actions > * {
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      text-align: center;
+    }
+  }
+}
+
+@layer overrides {
+  @media (prefers-reduced-motion: reduce) {
+    .tt-card-paper.is-tilted {
+      transform: none;
+    }
+  }
+
+  :root[data-reduced='1'] .tt-card-paper.is-tilted {
+    transform: none;
+  }
+}
