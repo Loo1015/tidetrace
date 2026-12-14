@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": ["src", "capacitor.config.ts"]
+  "include": ["src", "tests", "capacitor.config.ts"]
 }

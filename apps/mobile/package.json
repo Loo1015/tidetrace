@@ -4,6 +4,12 @@
   "private": true,
   "type": "module",
   "description": "汐迹 Capacitor 移动端 App 壳层（iOS / Android）",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
   "scripts": {
     "typecheck": "tsc --noEmit"
   },
