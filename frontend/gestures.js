@@ -9,15 +9,17 @@ globalThis.TidetraceMobile = (() => {
   // ── 1. 系统返回栈（popstate 逐层退出，替代桌面 Esc） ──
   const stack = [];
   let ignoringPop = false;
+  let lastPushAt = 0;
 
-  function pushLayer(id, onClose) {
+  function pushLayer(id, onClose, url) {
     if (!isMobile()) return;
     const existing = stack.findIndex(item => item.id === id);
     if (existing >= 0) stack.splice(existing, 1);
     stack.push({id, onClose});
+    lastPushAt = performance.now();
     try {
       const state = Object.assign({}, history.state || {}, {ttLayer: id, ttDepth: stack.length});
-      history.pushState(state, '', location.href);
+      history.pushState(state, '', url || location.href);
     } catch { /* file:// 或受限环境静默降级 */ }
   }
 
@@ -34,6 +36,10 @@ globalThis.TidetraceMobile = (() => {
 
   addEventListener('popstate', () => {
     if (ignoringPop) { ignoringPop = false; return; }
+    if (!stack.length) return;
+    if (performance.now() - lastPushAt < 260) return;
+    const curDepth = Number(history.state?.ttDepth) || 0;
+    if (curDepth >= stack.length) return;
     const top = stack.pop();
     if (top && typeof top.onClose === 'function') {
       try { top.onClose(); } catch { /* ignore */ }
@@ -76,6 +82,41 @@ globalThis.TidetraceMobile = (() => {
   }
   addEventListener('resize', syncViewportVars, {passive: true});
   applyViewportVars();
+
+  // ── 2b. 顶栏无界浮光 Headroom（下滚自动淡出防撞字，轻回拉立即浮现） ──
+  let topLastY = 0;
+  let topRaf = 0;
+  function resetTopBar() {
+    topLastY = Math.max(0, window.scrollY || 0);
+    document.documentElement.classList.remove('m-top-hidden');
+  }
+  function updateTopBar() {
+    topRaf = 0;
+    const root = document.documentElement;
+    if (!isMobile()) {
+      root.classList.remove('m-top-hidden');
+      return;
+    }
+    const y = Math.max(0, window.scrollY || 0);
+    if (y <= 24) {
+      root.classList.remove('m-top-hidden');
+      topLastY = y;
+      return;
+    }
+    const dy = y - topLastY;
+    if (dy > 8) {
+      root.classList.add('m-top-hidden');
+      topLastY = y;
+    } else if (dy < -6) {
+      root.classList.remove('m-top-hidden');
+      topLastY = y;
+    }
+  }
+  addEventListener('scroll', () => {
+    if (!topRaf) topRaf = requestAnimationFrame(updateTopBar);
+  }, {passive: true});
+  addEventListener('hashchange', resetTopBar, {passive: true});
+  addEventListener('popstate', resetTopBar, {passive: true});
 
   // ── 3. 微信内置浏览器顶部轻提示 ──
   function mountWechatBanner() {

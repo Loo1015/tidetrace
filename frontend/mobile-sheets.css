@@ -1,12 +1,12 @@
 /* 汐迹 · 移动端抽屉与弹窗（C+A 融合终稿 · 3/3）：预览抽屉 / 灯箱 / 居中「+」收集箱 / 归位弹窗 / 收件箱与编辑页 / Cropper 竖屏 / 欢迎页 */
 @media (max-width: 900px) {
   /* —— 预览抽屉：68dvh 半屏 ↔ 98dvh 全屏，顶边 0.5px 暖光细边 —— */
-  #preview-sheet.sheet { left: 0 !important; right: 0 !important; width: 100% !important; max-width: 100vw !important; height: 68dvh; max-height: 96dvh !important; border-radius: 22px 22px 0 0 !important; box-shadow: inset 0 .5px 0 rgba(255, 226, 190, .4), 0 -18px 40px -18px rgba(0, 0, 0, .6); transition: height .24s cubic-bezier(.22, 1, .36, 1), border-radius .24s ease; }
+  #preview-sheet.sheet { left: 0 !important; right: 0 !important; display: block !important; overflow-y: auto !important; overscroll-behavior: contain; width: 100% !important; max-width: 100vw !important; height: 68dvh; max-height: 96dvh !important; border-radius: 22px 22px 0 0 !important; box-shadow: inset 0 .5px 0 rgba(255, 226, 190, .4), 0 -18px 40px -18px rgba(0, 0, 0, .6); transition: height .24s cubic-bezier(.22, 1, .36, 1), border-radius .24s ease; }
   #preview-sheet.sheet[data-m-state="full"] { height: 98dvh; border-radius: 14px 14px 0 0 !important; }
-  #preview-sheet .sheet-bar { gap: 8px; padding: 10px 14px 8px; }
+  #preview-sheet .sheet-bar { position: relative !important; gap: 8px; padding: 12px 14px 6px; min-height: 44px; background: transparent !important; box-shadow: none !important; }
   #preview-sheet .sheet-handle { min-height: 36px; touch-action: none; }
-  #preview-sheet .sheet-close { min-width: 40px; min-height: 40px; }
-  #preview-sheet .sheet-inner { padding: 0 16px calc(24px + var(--m-safe-bot)) !important; }
+  #preview-sheet .sheet-close { min-width: 38px; min-height: 38px; }
+  #preview-sheet .sheet-inner { overflow: visible !important; padding: 0 16px calc(24px + var(--m-safe-bot)) !important; }
   #preview-sheet .bs-grid,
   #preview-sheet .bs-grid[data-cover-orient="portrait"],
   #preview-sheet .bs-grid.is-a1 { display: flex !important; flex-direction: column !important; gap: 18px !important; }
@@ -95,4 +95,14 @@
   }
   :root[data-reduced="1"] .m-tl-card-wrap { transform: none !important; }
   :root[data-reduced="1"] :is(.m-tabbar, .m-ol-bar) { transition: none !important; animation: none !important; }
+
+  /* —— 批次 3：人物编辑弹窗移动端单栏与 Pill 选项适配 —— */
+  .person-form { display: flex !important; flex-direction: column !important; gap: 18px !important; }
+  .person-form .person-avatar-editor { width: 100% !important; align-items: center; }
+  .person-form .pe-preview { display: none !important; }
+  .person-form .contact-menu { position: static !important; display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; }
+  .person-form .contact-menu[hidden] { display: none !important; }
+  .person-form .contact-menu .button { min-height: 32px; padding: 0 13px; border-radius: 999px; }
+  .person-form .contact-row { grid-template-columns: minmax(0, 1fr) auto !important; gap: 6px 8px !important; }
+  .person-form .contact-row .contact-type { grid-column: 1 / -1; }
 }

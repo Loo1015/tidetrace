@@ -55,7 +55,14 @@
     c: {name: '星河档案馆', note: '深空玻璃与星轨刻度', tilt: 4, spring: {k: 230, c: 24}, storyNum: ['01', '02', '03'], lightbox: 'flip', peopleLabel: '同行'},
     d: {name: '油彩余晖', note: '手绘油画天幕与暖色手札', tilt: 7, spring: {k: 190, c: 17}, storyNum: [], lightbox: 'develop', peopleLabel: '一起的人'}
   };
-  const theme = () => themes[document.documentElement.dataset.theme];
+  let currentTheme = 'a';
+  const themeId = () => {
+    const raw = document.documentElement.dataset.theme;
+    if (Object.hasOwn(themes, raw)) return raw;
+    document.documentElement.dataset.theme = currentTheme;
+    return currentTheme;
+  };
+  const theme = () => themes[themeId()];
   const next = (tag, cls, txt) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -311,6 +318,7 @@
   }
   function applyTheme(key) {
     const nextTheme = Object.hasOwn(themes, key) ? key : 'a';
+    currentTheme = nextTheme;
     const root = document.documentElement;
     if (root.dataset.theme === nextTheme) return;
     const swap = () => {
@@ -5541,14 +5549,26 @@
     backLink.addEventListener('click', e => {
       if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && !isReduced()) portraitFlyId = id;
     });
-    const heroSection = block('header', 'person-head ph-hero' + (dried?.includes('hero') ? ' ink-drying' : ''),
-      portrait(person, 'ph-portrait', 'hero'),
-      block('div', 'ph-id', person.categories.length > 0 && p(person.categories.join(' · '), 'eyebrow'),
-        h(person.name, 1), person.role && p(person.role, 'ph-role'), stats,
-        block('div', 'actions ph-actions',
-          !readonly() && btn('编辑人物', () => editPerson(id), 'primary'),
-          link('在星图里看 ✦', 'starmap?focus=' + encodeURIComponent(id), 'button subtle'),
-          !readonly() && d.persons.length > 1 && btn('合并别名人物', () => mergePeople(id), 'subtle'))));
+    const heroActions = block('div', 'actions ph-actions',
+      !readonly() && btn('编辑人物', () => editPerson(id), 'primary'),
+      link('在星图里看 ✦', 'starmap?focus=' + encodeURIComponent(id), 'button subtle'),
+      !readonly() && d.persons.length > 1 && btn('合并别名人物', () => mergePeople(id), 'subtle'));
+    const heroSection = isMobileView()
+      ? block('header', 'person-head ph-hero m-ph-hero' + (dried?.includes('hero') ? ' ink-drying' : ''),
+          block('div', 'm-ph-top',
+            portrait(person, 'ph-portrait', 'hero'),
+            block('div', 'ph-id',
+              person.categories.length > 0 && block('div', 'm-ph-cats', ...person.categories.map(cat => {
+                const pill = next('span', 'm-ph-cat', cat);
+                pill.style.setProperty('--c', mobileCatColor(cat));
+                return pill;
+              })),
+              h(person.name, 1), person.role && p(person.role, 'ph-role'))),
+          stats, heroActions)
+      : block('header', 'person-head ph-hero' + (dried?.includes('hero') ? ' ink-drying' : ''),
+          portrait(person, 'ph-portrait', 'hero'),
+          block('div', 'ph-id', person.categories.length > 0 && p(person.categories.join(' · '), 'eyebrow'),
+            h(person.name, 1), person.role && p(person.role, 'ph-role'), stats, heroActions));
     heroSection.dataset.pid = id;
     const quoteSection = block('section', 'ph-quote' + (dried?.includes('quote') ? ' ink-drying' : ''),
       h('我眼中的 TA', 3), block('div', 'ph-quote-paper', quote));
@@ -7305,6 +7325,36 @@
     paintTagOps();
     const clear = btn('清除筛选', () => { filters = {}; render(); }, 'tiny filter-clear');
     clear.hidden = !filtering();
+    if (isMobileView()) {
+      const makePillRow = (label, options, curVal, onPick) => {
+        const rail = next('div', 'm-fp-rail');
+        const sync = val => {
+          for (const b of rail.children) b.setAttribute('aria-pressed', String(b.dataset.val === val));
+        };
+        for (const [val, text] of options) {
+          const pill = btn(text, () => { sync(val); onPick(val); }, 'm-fp-pill');
+          pill.dataset.val = val;
+          pill.setAttribute('aria-pressed', String(val === curVal));
+          rail.append(pill);
+        }
+        return block('div', 'm-fp-group', next('span', 'm-fp-label', label), rail);
+      };
+      const featChip = btn('✦ 只看精选', () => {
+        const nextVal = !filters.featured;
+        featChip.setAttribute('aria-pressed', String(nextVal));
+        set('featured', nextVal);
+      }, 'm-fp-pill m-fp-feat');
+      featChip.setAttribute('aria-pressed', String(!!filters.featured));
+      const personGroup = d.persons.length ? makePillRow('人物', [['', '全部'], ...d.persons.map(x => [x.id, x.name])], filters.person || '', v => set('person', v)) : null;
+      const tagGroup = tags.length ? makePillRow('标签', [['', '全部'], ...tags.map(([t, n]) => [t, '#' + t + ' ' + n])], filters.tag || '', v => { set('tag', v); paintTagOps(); }) : null;
+      const collapse = btn('收起', () => { filterOpen = false; render(true); }, 'tiny subtle m-fp-close');
+      return block('div', 'filter-panel m-filter-panel',
+        block('div', 'm-fp-search-row', query, featChip),
+        personGroup,
+        tagGroup, tagOps,
+        block('div', 'm-fp-dates', range('从', 'from'), next('span', 'm-fp-sep', '—'), range('到', 'to')),
+        block('div', 'm-fp-foot', clear, collapse));
+    }
     return block('div', 'filter-panel', query,
       select('人物', [['', '全部人物'], ...d.persons.map(x => [x.id, x.name])], filters.person || '', v => set('person', v)),
       tagSelect, tagOps,
@@ -8551,9 +8601,14 @@
     const suggBtn = !ro && hint ? keyed(btn(hintLabel, () => deliverInboxToAct(b.id, hint.act.id, null, {cardEl: card}), 'ic-sugg-btn', hint.why), 'inbox-primary-' + b.id) : null;
     const editBtn = btn(ro ? '打开' : '编辑', () => {
       if (isMobileView()) {
+        const target = rootHash + deskPath(b.id, zoom);
+        mobileDeskStack = [];
         mobileDeskEditing = true;
         mobileInspOpen = false;
-        M?.pushLayer('desk-edit', () => { mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+        selected = b.id;
+        render(true);
+        M?.pushLayer('desk-edit', () => { mobileDeskStack = []; mobileDeskEditing = false; mobileInspOpen = false; render(true); }, target);
+        return;
       }
       go(deskPath(b.id, zoom), {replace: true});
     }, 'subtle');
@@ -8798,15 +8853,20 @@
       go(deskPath('inbox', ''), {replace: true});
     });
     const host = next('div', 'm-ol-acts');
-    const enterEditMode = () => {
+    const enterEditMode = (targetUrl = '') => {
       mobileDeskStack = [];
       mobileDeskEditing = true;
       mobileInspOpen = false;
-      M?.pushLayer('desk-edit', () => { mobileDeskStack = []; mobileDeskEditing = false; mobileInspOpen = false; render(true); });
+      M?.pushLayer('desk-edit', () => { mobileDeskStack = []; mobileDeskEditing = false; mobileInspOpen = false; render(true); }, targetUrl);
     };
     const openNode = nodeItem => {
-      enterEditMode();
-      go(deskPath(nodeItem.id, zoom), {replace: true});
+      const target = rootHash + deskPath(nodeItem.id, zoom);
+      mobileDeskStack = [];
+      mobileDeskEditing = true;
+      mobileInspOpen = false;
+      selected = nodeItem.id;
+      render(true);
+      M?.pushLayer('desk-edit', () => { mobileDeskStack = []; mobileDeskEditing = false; mobileInspOpen = false; render(true); }, target);
     };
     const openBeat = openNode;
     const select = (id, actId) => {
@@ -8818,6 +8878,8 @@
     const beatRow = beat => {
       const row = next('li', 'm-ol-b m-ol-row');
       row.dataset.id = beat.id;
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
       row.append(...[
         next('i', 'm-ol-bd' + (beat.featured ? ' st' : '')),
         next('span', 'm-ol-bt', L.label(beat)),
@@ -8979,6 +9041,10 @@
     let tree;
     if (mOutline) {
       tree = block('section', 'desk-tree m-ol' + (mobileOutlineEdit && !ro ? ' editing' : ''), ...mobileOutline(ro));
+    } else if (isMobileView()) {
+      treeHost = null;
+      tree = block('section', 'desk-tree');
+      tree.hidden = true;
     } else {
       const oldBar = treeHost?.isConnected && treeHost.querySelector('.ol-bar.on');
       const bar = next('div', 'ol-bar');
@@ -10582,7 +10648,7 @@
     const canFly = !!flyId && !isReduced() && !document.hidden && typeof document.startViewTransition === 'function' &&
       ((lastRoute === '#/people' && route === 'person') || (lastRoute?.startsWith('#/person/') && route === 'people'));
     const srcPortrait = canFly ? app.querySelector('[data-pid="' + CSS.escape(flyId) + '"] :is(.pc-portrait, .ph-portrait)') : null;
-    const animate = !srcPortrait && renderedViewRoute !== undefined && renderedViewRoute !== viewRoute && !isReduced() && !document.hidden;
+    const animate = !isMobileView() && !srcPortrait && renderedViewRoute !== undefined && renderedViewRoute !== viewRoute && !isReduced() && !document.hidden;
     const previous = animate && !skipLeave && app.querySelector(':scope > .desk, :scope > .shell > .main');
     if (previous) {
       if (!leaveTimer) {
@@ -10619,9 +10685,11 @@
       if (!current) view = route === 'rescue' && db ? rescuePage() : welcomeView();
       else if (showIntro) view = welcomeIntroView();
       else if (route === 'desk') {
-        selected = id || selected || 'inbox';
+        if (!(isMobileView() && mobileDeskEditing && selected && selected !== 'inbox' && (!id || id === 'inbox'))) {
+          selected = id || selected || 'inbox';
+        }
         zoom = params().get('zoom') || '';
-        if (isMobileView() && !sameRoute && id && id !== 'inbox' && (!lastRoute || !lastRoute.startsWith('#/desk'))) {
+        if (isMobileView() && !sameRoute && id && id !== 'inbox') {
           mobileDeskEditing = true;
           mobileInspOpen = false;
         }

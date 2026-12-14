@@ -11,8 +11,8 @@
     --m-safe-top: env(safe-area-inset-top, 0px); --m-safe-bot: env(safe-area-inset-bottom, 0px);
     --m-top-h: calc(var(--m-safe-top) + 58px); --m-tab-h: calc(var(--m-safe-bot) + 78px); --m-demo-h: 30px;
     --m-ink: #fbf4ea; --m-ink2: rgba(255, 250, 242, .74); --m-ink3: rgba(255, 250, 242, .5); --m-gold: #f1cf98;
-    --m-veil: 14, 9, 20; --m-glass: rgba(255, 246, 236, .12); --m-glass2: rgba(255, 248, 240, .22);
-    --m-hair: inset 0 0 0 .5px rgba(255, 226, 190, .46); --m-blur: blur(18px) saturate(1.5);
+    --m-veil: 14, 9, 20; --m-glass: rgba(255, 246, 236, .065); --m-glass2: rgba(255, 248, 240, .15);
+    --m-hair: inset 0 0 0 .5px rgba(255, 226, 190, .42); --m-blur: blur(22px) saturate(1.65);
     --m-card: rgba(255, 250, 242, .075); --m-card-hair: inset 0 0 0 .5px rgba(255, 226, 190, .34); --m-cblur: blur(16px) saturate(1.35);
     --m-glow: 0 0 8px rgba(255, 214, 150, .9); --m-tshadow: 0 1px 12px rgba(6, 4, 12, .55);
     --fw-display: 400;
@@ -35,31 +35,34 @@
     position: fixed; inset: 0 0 auto; z-index: 90; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
     height: var(--m-top-h); padding: calc(var(--m-safe-top) + 6px) 14px 4px; box-sizing: border-box;
     background: none; border: 0; color: var(--m-ink); text-shadow: var(--m-tshadow); pointer-events: none;
+    transition: opacity .22s ease, transform .24s cubic-bezier(.22, 1, .36, 1);
   }
+  html.m-top-hidden .m-topbar { opacity: 0; pointer-events: none; transform: translateY(-14px); }
+  html.m-top-hidden .m-topbar > * { pointer-events: none; }
   .m-topbar > * { pointer-events: auto; }
+  /* 批次 2（方案 C · 无界浮光）：顶栏零毛玻璃、极薄纯渐变羽化 */
   .m-feather-t {
     position: absolute; inset: 0 0 auto; z-index: -1; height: calc(var(--m-top-h) + 46px); pointer-events: none !important;
-    background: linear-gradient(180deg, rgba(var(--m-veil), .4) 0%, rgba(var(--m-veil), .2) 55%, rgba(var(--m-veil), 0) 100%);
+    background: linear-gradient(180deg, rgba(var(--m-veil), .5) 0%, rgba(var(--m-veil), .2) 52%, rgba(var(--m-veil), 0) 100%);
   }
-  .m-feather-t::before, .m-feather-b::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); }
-  .m-feather-t::before { -webkit-mask-image: linear-gradient(#000 0, #000 48%, transparent 80%); mask-image: linear-gradient(#000 0, #000 48%, transparent 80%); }
   .m-top-left { justify-self: start; display: flex; align-items: center; min-width: 0; }
   .m-top-center { display: flex; justify-content: center; min-width: 0; }
   .m-top-right { justify-self: end; display: flex; align-items: center; gap: 6px; }
-  .m-top-brand { font: 400 18px/1 var(--f-display); letter-spacing: .3em; color: var(--m-ink); text-decoration: none; white-space: nowrap; }
+  .m-top-brand { font: 400 17px/1 var(--f-display); letter-spacing: .36em; color: var(--m-ink); text-decoration: none; white-space: nowrap; }
   .m-top-title { margin: 0; font: 400 16px/1.2 var(--f-display); letter-spacing: .12em; color: var(--m-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* A 式玻璃胶囊：12% 暖白 + blur(18px) + 0.5px 暖光描边 */
-  .m-seg { display: inline-flex; padding: 3px; border: 0; border-radius: 999px; background: var(--m-glass); backdrop-filter: var(--m-blur); -webkit-backdrop-filter: var(--m-blur); box-shadow: var(--m-hair), 0 8px 24px rgba(20, 10, 26, .14); }
-  .m-seg-btn { min-height: 32px; padding: 0 16px; border: 0; border-radius: 999px; background: transparent; color: rgba(255, 248, 240, .72); font: 400 14px/1 var(--f-ui); letter-spacing: .16em; white-space: nowrap; cursor: pointer; transition: background .25s, color .25s; }
-  .m-seg-btn.active { color: #fff; background: var(--m-glass2); box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .45); }
-  .m-seg-btn.solo { padding: 0 20px; letter-spacing: .3em; cursor: default; }
-  .m-icon-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: var(--m-ink); background: var(--m-glass); backdrop-filter: var(--m-blur); -webkit-backdrop-filter: var(--m-blur); box-shadow: var(--m-hair); cursor: pointer; }
-  .m-icon-btn svg { width: 19px; height: 19px; stroke-width: 1.3; }
-  .m-icon-btn.is-active { color: #3a2618; background: rgba(255, 238, 212, .9); text-shadow: none; }
-  .m-tb-act, .m-text-btn { min-height: 32px; padding: 0 15px; border: 0; border-radius: 999px; color: var(--m-gold); background: var(--m-glass); backdrop-filter: var(--m-blur); -webkit-backdrop-filter: var(--m-blur); box-shadow: var(--m-hair); font: 400 13.5px/1 var(--f-ui); letter-spacing: .2em; white-space: nowrap; cursor: pointer; }
-  .m-text-btn { padding: 0 12px; letter-spacing: .08em; }
-  .m-tb-act.on { color: #3a2618; background: rgba(255, 238, 212, .92); text-shadow: none; }
+  /* 方案 C · 无界浮光：零胶囊零色块，裸字 + 暖金光点，电影字幕级克制 */
+  .m-seg { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; border-radius: 0; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  .m-seg-btn { position: relative; min-height: 32px; padding: 6px 10px 10px; border: 0; border-radius: 0; background: none; color: var(--m-ink3); font: 400 14px/1 var(--f-ui); letter-spacing: .24em; text-indent: .24em; white-space: nowrap; cursor: pointer; transition: color .25s; }
+  .m-seg-btn.active { color: #fff; background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; }
+  .m-seg-btn.active::after { content: ""; position: absolute; left: 50%; bottom: 1px; width: 3px; height: 3px; margin-left: -1.5px; border-radius: 50%; background: var(--m-gold); box-shadow: var(--m-glow); }
+  .m-seg-btn.solo { padding: 6px 8px 10px; letter-spacing: .3em; text-indent: .3em; cursor: default; }
+  .m-icon-btn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; color: var(--m-ink); background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; cursor: pointer; transition: color .2s; }
+  .m-icon-btn svg { width: 21px; height: 21px; stroke-width: 1.3; }
+  .m-icon-btn.is-active { color: var(--m-gold); background: none; filter: drop-shadow(0 0 6px rgba(255, 214, 150, .75)); }
+  .m-tb-act, .m-text-btn { min-height: 32px; padding: 6px 2px 6px 6px; border: 0; border-radius: 0; color: var(--m-gold); background: none; backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: none; font: 400 13.5px/1 var(--f-ui); letter-spacing: .3em; white-space: nowrap; cursor: pointer; transition: color .2s; }
+  .m-text-btn { padding: 6px 4px; letter-spacing: .12em; }
+  .m-tb-act.on { color: #fff; background: none; text-shadow: 0 0 10px rgba(255, 214, 150, .75); }
   /* 保存状态：干净时完全隐身，只有待保存 / 出错才在隐私眼角亮一粒光点 */
   .m-status-dot-btn { position: absolute; right: 12px; top: calc(var(--m-safe-top) + 10px); display: grid; place-items: center; width: 12px; height: 12px; }
   .m-status-dot-btn:not(:has(.dirty, .error)) { display: none; }
@@ -77,11 +80,17 @@
     text-shadow: var(--m-tshadow); pointer-events: none; transition: transform .42s cubic-bezier(.2, .7, .2, 1), opacity .3s;
   }
   .m-tabbar > * { pointer-events: auto; }
+  /* 批次 2：底栏无痕平滑羽化毛玻璃（单层线性渐隐 mask，零阶梯硬线，不使用 mask-composite） */
   .m-feather-b {
-    position: absolute; inset: auto 0 0; z-index: -1; height: calc(var(--m-safe-bot) + 160px); pointer-events: none !important;
-    background: linear-gradient(0deg, rgba(var(--m-veil), .66) 0%, rgba(var(--m-veil), .3) 50%, rgba(var(--m-veil), 0) 100%);
+    position: absolute; inset: auto 0 0; z-index: -1; height: calc(var(--m-safe-bot) + 168px); pointer-events: none !important;
+    background: linear-gradient(0deg, rgba(var(--m-veil), .72) 0%, rgba(var(--m-veil), .38) 46%, rgba(var(--m-veil), .1) 74%, rgba(var(--m-veil), 0) 100%);
   }
-  .m-feather-b::before { -webkit-mask-image: linear-gradient(0deg, #000 0, #000 45%, transparent 100%); mask-image: linear-gradient(0deg, #000 0, #000 45%, transparent 100%); }
+  .m-feather-b::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none !important;
+    backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-mask-image: linear-gradient(0deg, #000 0%, #000 36%, rgba(0, 0, 0, .42) 66%, transparent 100%);
+    mask-image: linear-gradient(0deg, #000 0%, #000 36%, rgba(0, 0, 0, .42) 66%, transparent 100%);
+  }
   .m-tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 50px; padding: 10px 0 0; border: 0; background: none; color: var(--m-ink3); font: 400 10px/1 var(--f-ui); letter-spacing: .24em; text-indent: .24em; cursor: pointer; transition: color .25s; }
   .m-tab svg { width: 22px; height: 22px; stroke-width: 1.3; }
   .m-tab[aria-current="page"] { color: #fff; }
@@ -108,11 +117,59 @@
   .m-wechat-tip { position: fixed; top: var(--m-safe-top); left: 0; right: 0; z-index: 160; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font: 400 12px/1.4 var(--f-ui); color: #2b1f18; background: rgba(251, 244, 232, .94); }
   .m-wechat-close { min-width: 32px; min-height: 32px; border: 0; background: transparent; color: inherit; font-size: 18px; cursor: pointer; }
 
-  /* —— 批次 2：锁定天空画布大视口防输入法弹出黑块延迟 —— */
+  /* —— 批次 2 + 真机兼容：锁定天空画布大视口且不升维遮挡 #app —— */
   html, body { background-color: rgb(var(--m-veil)); }
-  #sky { height: 100lvh !important; bottom: auto !important; transform: translateZ(0); }
-  html.kb-animating :is(#overlay dialog::backdrop, .m-feather-t::before, .m-feather-b::before, .tbot-panel, dialog.capture-dialog) {
+  #sky { z-index: 0; height: 100lvh !important; bottom: auto !important; }
+  #app { position: relative; z-index: 2; isolation: isolate; }
+  html.kb-animating :is(#overlay dialog::backdrop, .m-feather-b::before, .tbot-panel, dialog.capture-dialog) {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+
+  /* —— 批次 1：彻底移除手机端 SVG feTurbulence 滤镜，修复所有纸质卡片变棕灰 —— */
+  :root {
+    --noise: none !important;
+    --fiber: none !important;
+    --a-noise: none !important;
+  }
+  body::after {
+    display: none !important;
+    background-image: none !important;
+  }
+  .memory-frame .memory-photo-button {
+    --frame-surface: #fbf3e7 !important;
+  }
+  .mmw-mat {
+    background-image: none !important;
+  }
+  :is(.button.polaroid, .polaroid, .sheet, .person-tile, .doc-sheet:not(.inbox-sheet), .inbox-card, .inbox-sheet .inbox-card, .capture-panel, .tt-card-paper, .idb-g-env, #overlay dialog:not(.cat-manage-dialog)) {
+    color-scheme: only light !important;
+    forced-color-adjust: none !important;
+    background-color: #fbf1e3 !important;
+    background-image: linear-gradient(155deg, rgba(255, 253, 248, .58) 0%, rgba(243, 227, 204, .28) 100%) !important;
+  }
+  html:is([data-theme="b"], [data-theme="c"]) :is(.button.polaroid, .polaroid, .sheet, .person-tile, .doc-sheet:not(.inbox-sheet), .inbox-card, .inbox-sheet .inbox-card, .capture-panel, .tt-card-paper, #overlay dialog:not(.cat-manage-dialog)) {
+    color-scheme: dark !important;
+    background-color: var(--surf, var(--paper)) !important;
+    background-image: none !important;
+  }
+
+  /* —— 批次 2：无痕体验，预览卡片弹出时隐去顶栏；大纲/收件箱/编辑页顶栏随页自然滚走 —— */
+  body:is(.detail-open, :has(#preview-sheet.open)) .m-topbar {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+    transition: opacity .18s ease, transform .18s ease;
+  }
+  .desk .m-topbar {
+    position: relative;
+    inset: auto;
+    z-index: 10;
+    height: auto;
+    min-height: var(--m-top-h);
+  }
+  .desk .m-feather-t { display: none; }
+  .desk .m-demo-strip { position: relative; top: auto; }
+  .desk .desk-body { padding-top: 6px !important; }
+  .desk.has-demo-strip .desk-body { padding-top: 4px !important; }
 }

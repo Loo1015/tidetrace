@@ -27,6 +27,7 @@ backend/data/
 # Node / Frontend tools
 node_modules/
 npm-debug.log*
+.impeccable/
 
 # OS & Editors
 .DS_Store
