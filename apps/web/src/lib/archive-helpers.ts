@@ -1,6 +1,29 @@
-import type { ArchiveDocument, BeatRecord, MediaRef } from '@tidetrace/core';
+import {
+  type ActRecord,
+  type ArchiveDocument,
+  type BeatRecord,
+  type MediaKind,
+  type MediaRef,
+  archiveDateEnd,
+  archiveDateStart,
+  isActNode,
+  isValidArchiveDate,
+  listChildren,
+} from '@tidetrace/core';
 import { DEFAULT_CATEGORY_COLORS, DEFAULT_PERSON_CATEGORIES } from '@tidetrace/ui-tokens';
 import type { LightboxMediaItem } from '../stores/ui-store';
+
+const PHOTO_EXTENSIONS: ReadonlySet<string> = new Set([
+  'jpg',
+  'jpeg',
+  'png',
+  'webp',
+  'gif',
+  'avif',
+  'bmp',
+]);
+
+const VIDEO_EXTENSIONS: ReadonlySet<string> = new Set(['mp4', 'm4v', 'webm', 'mov']);
 
 const EXT_TO_MIME: Readonly<Record<string, string>> = {
   mp4: 'video/mp4',
@@ -139,4 +162,63 @@ export function getPersonMonogram(name: string): string {
   const trimmed = name.trim();
   if (!trimmed) return '人';
   return Array.from(trimmed)[0] ?? '人';
+}
+
+/**
+ * 按有效档案日期推荐归属幕（B9.1）：
+ * 仅匹配已填 start 且时间区间与目标日期相交的首个幕，兼容开放结尾（end === ''）。
+ */
+export function recommendActForDate(archive: ArchiveDocument, date: string): ActRecord | null {
+  const clean = date.trim();
+  if (!clean || !isValidArchiveDate(clean)) return null;
+  const dateStart = archiveDateStart(clean);
+  const dateEnd = archiveDateEnd(clean);
+  const acts = listChildren(archive, 'root').filter(isActNode);
+  for (const act of acts) {
+    if (
+      Boolean(act.start) &&
+      archiveDateStart(act.start) <= dateEnd &&
+      (!act.end || archiveDateEnd(act.end) >= dateStart)
+    ) {
+      return act;
+    }
+  }
+  return null;
+}
+
+/**
+ * 清理下载文件名主干（B7.2）：去除跨平台非法与控制字符、保留中文标题、裁剪至 64 字符。
+ */
+export function sanitizeFileStem(name: string): string {
+  const cleaned = name
+    // eslint-disable-next-line no-control-regex
+    .replace(/[<>:"/\\|?*\x00-\x1f]+/g, ' ')
+    .replace(/\s+/g, '-')
+    .replace(/^[.\s-]+|[.\s-]+$/g, '');
+  const sliced = Array.from(cleaned)
+    .slice(0, 64)
+    .join('')
+    .replace(/[.\s-]+$/g, '');
+  return sliced || 'tidetrace-archive';
+}
+
+/**
+ * 规范化颜色选择器值，确保始终为合法 #rrggbb 格式。
+ */
+export function normalizeHexColor(raw: string | undefined, fallback = '#e6dccf'): string {
+  const trimmed = raw?.trim();
+  return trimmed && /^#[0-9a-fA-F]{6}$/.test(trimmed) ? trimmed : fallback;
+}
+
+/**
+ * 安全识别上传文件的媒体类型（B6.1）：
+ * SVG 强制归类为 attachment，避免 createImageBitmap 解码失败；空 MIME 按扩展名兜底。
+ */
+export function classifyUploadMediaKind(file: { name: string; type?: string }): MediaKind {
+  const ext = getFileExtension(file.name);
+  const mime = (file.type ?? '').trim().toLowerCase();
+  if (ext === 'svg' || mime === 'image/svg+xml') return 'attachment';
+  if (mime.startsWith('image/') || PHOTO_EXTENSIONS.has(ext)) return 'photo';
+  if (mime.startsWith('video/') || VIDEO_EXTENSIONS.has(ext)) return 'video';
+  return 'attachment';
 }

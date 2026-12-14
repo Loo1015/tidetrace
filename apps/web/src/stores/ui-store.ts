@@ -64,6 +64,7 @@ export interface UiState {
   quietMode: boolean;
   drawer: DrawerState | null;
   lightbox: LightboxState | null;
+  botOpen: boolean;
   bypassMobileGuidance: boolean;
   toasts: ToastItem[];
   setTheme: (theme: ThemeId) => void;
@@ -80,6 +81,8 @@ export interface UiState {
   openLightbox: (lightbox: LightboxState) => void;
   setLightboxIndex: (index: number) => void;
   closeLightbox: () => void;
+  setBotOpen: (open: boolean) => void;
+  toggleBotOpen: () => void;
   resetOverlays: () => void;
   setBypassMobileGuidance: (bypass: boolean) => void;
   pushToast: (input: PushToastInput) => string;
@@ -155,13 +158,17 @@ const initialPrefs = {
   ),
   skyTransition: parseTriStateBool(safeReadStorage(STORAGE_KEYS.skyTransition), true),
   privateMode: parseTriStateBool(safeReadStorage(STORAGE_KEYS.privateMode), false),
-  quietMode: parseTriStateBool(safeReadStorage(STORAGE_KEYS.quietMode), false),
+  quietMode: parseTriStateBool(
+    safeReadStorage(STORAGE_KEYS.quietMode) ?? safeReadStorage('lifeline.bot.quiet'),
+    false,
+  ),
 };
 
 export const useUiStore = create<UiState>((set, get) => ({
   ...initialPrefs,
   drawer: null,
   lightbox: null,
+  botOpen: false,
   bypassMobileGuidance: false,
   toasts: [],
 
@@ -242,7 +249,9 @@ export const useUiStore = create<UiState>((set, get) => ({
       };
     }),
   closeLightbox: () => set({ lightbox: null }),
-  resetOverlays: () => set({ drawer: null, lightbox: null }),
+  setBotOpen: (botOpen) => set({ botOpen }),
+  toggleBotOpen: () => set((state) => ({ botOpen: !state.botOpen })),
+  resetOverlays: () => set({ drawer: null, lightbox: null, botOpen: false }),
 
   setBypassMobileGuidance: (bypassMobileGuidance) => set({ bypassMobileGuidance }),
 

@@ -101,6 +101,14 @@ export function measureStarStageMetrics(
     }
   }
 
+  const botOrb = document.querySelector<HTMLElement>('.tbot-orb-btn');
+  if (botOrb) {
+    const rel = toRelativeRect(botOrb.getBoundingClientRect(), vpRect);
+    if (rel.right > rel.left && rel.bottom > rel.top) {
+      obstacles.push(rel);
+    }
+  }
+
   let headingRight = 360;
   let headingBottom = 260;
   if (heading) {

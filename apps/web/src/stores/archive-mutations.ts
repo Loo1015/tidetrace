@@ -94,6 +94,12 @@ export interface UpsertPersonInput {
 
 export type SelfProfilePatch = Partial<SelfProfile>;
 
+export interface ArchiveMetaPatch {
+  readonly title?: string;
+  readonly personCategories?: readonly string[] | null;
+  readonly personCategoryColors?: Readonly<Record<string, string | undefined>> | null;
+}
+
 export function applyAddBeat(draft: ArchiveDocument, input: AddBeatInput): BeatRecord {
   let actId = input.actId ?? null;
   const sceneId = input.sceneId ?? null;
@@ -142,7 +148,13 @@ export function applyUpdateBeat(
     }
   } else if (patch.actId !== undefined) {
     node.actId = patch.actId;
-    if (patch.actId === null) node.sceneId = null;
+    if (
+      patch.actId === null ||
+      (node.sceneId !== null &&
+        !draft.scenes.some((s) => s.id === node.sceneId && s.actId === patch.actId))
+    ) {
+      node.sceneId = null;
+    }
   }
   if (patch.date !== undefined) node.date = patch.date;
   if (patch.place !== undefined) node.place = patch.place;
@@ -315,4 +327,46 @@ export function applyUpdateSelfProfile(
   };
   draft.meta.self = next;
   return next;
+}
+
+export function applyUpdateArchiveMeta(
+  draft: ArchiveDocument,
+  patch: ArchiveMetaPatch,
+): ArchiveDocument['meta'] {
+  if (patch.title !== undefined) {
+    const cleanTitle = patch.title.trim();
+    assertDomain(cleanTitle.length > 0, '档案标题不能为空');
+    draft.meta.title = cleanTitle;
+  }
+  if (patch.personCategories !== undefined) {
+    if (patch.personCategories === null) {
+      draft.meta.personCategories = null;
+    } else {
+      const seen = new Set<string>();
+      const cleaned: string[] = [];
+      for (const item of patch.personCategories) {
+        const val = item.trim();
+        if (!val || seen.has(val)) continue;
+        seen.add(val);
+        cleaned.push(val);
+      }
+      draft.meta.personCategories = cleaned;
+    }
+  }
+  if (patch.personCategoryColors !== undefined) {
+    if (patch.personCategoryColors === null) {
+      draft.meta.personCategoryColors = null;
+    } else {
+      const cleaned: Record<string, string> = {};
+      for (const [key, value] of Object.entries(patch.personCategoryColors)) {
+        const cleanKey = key.trim();
+        const cleanVal = typeof value === 'string' ? value.trim() : '';
+        if (cleanKey && cleanVal) {
+          cleaned[cleanKey] = cleanVal;
+        }
+      }
+      draft.meta.personCategoryColors = Object.keys(cleaned).length > 0 ? cleaned : null;
+    }
+  }
+  return draft.meta;
 }

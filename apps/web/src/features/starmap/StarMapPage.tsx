@@ -189,7 +189,7 @@ export function StarMapPage({ archive }: StarMapPageProps) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
       const ui = useUiStore.getState();
-      if (ui.drawer !== null || ui.lightbox !== null) return;
+      if (ui.drawer !== null || ui.lightbox !== null || ui.botOpen) return;
       if (event.key === 'Escape') {
         setSelectedId(null);
         setSelfMeshActive(false);

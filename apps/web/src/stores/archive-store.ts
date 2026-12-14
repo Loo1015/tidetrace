@@ -21,6 +21,7 @@ import {
 } from '../adapters';
 import {
   type AddBeatInput,
+  type ArchiveMetaPatch,
   type SelfProfilePatch,
   type UpdateBeatPatch,
   type UpsertActInput,
@@ -33,6 +34,7 @@ import {
   applyDeleteScene,
   applyMoveNode,
   applyReorderNodes,
+  applyUpdateArchiveMeta,
   applyUpdateBeat,
   applyUpdateSelfProfile,
   applyUpsertAct,
@@ -127,6 +129,7 @@ export interface ArchiveState {
     patch: SelfProfilePatch,
     media?: ReadonlyMap<string, Uint8Array>,
   ) => Promise<SelfProfile>;
+  updateArchiveMeta: (patch: ArchiveMetaPatch) => Promise<void>;
 }
 
 const runtime = new ArchiveRuntime();
@@ -444,5 +447,10 @@ export const useArchiveStore = create<ArchiveState>((set, get) => {
       get().mutateArchive('更新个人资料', (draft) => applyUpdateSelfProfile(draft, patch), {
         media,
       }),
+    updateArchiveMeta: async (patch) => {
+      await get().mutateArchive('更新档案设置', (draft) => {
+        applyUpdateArchiveMeta(draft, patch);
+      });
+    },
   };
 });

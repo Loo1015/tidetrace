@@ -16,5 +16,14 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: false,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) return 'vendor';
+          if (id.includes('packages/core') || id.includes('packages/engines')) return 'domain';
+          return undefined;
+        },
+      },
+    },
   },
 });

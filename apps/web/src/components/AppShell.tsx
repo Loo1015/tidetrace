@@ -13,6 +13,7 @@ export interface AppShellProps {
   readonly route: AppRoute;
   readonly archive: ArchiveDocument;
   readonly children: ReactNode;
+  readonly floatingDock?: ReactNode;
 }
 
 interface NavSpec {
@@ -68,7 +69,7 @@ const NAV_ITEMS: readonly NavSpec[] = [
   },
 ];
 
-export function AppShell({ route, archive, children }: AppShellProps) {
+export function AppShell({ route, archive, children, floatingDock }: AppShellProps) {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
   const privateMode = useUiStore((s) => s.privateMode);
@@ -234,6 +235,7 @@ export function AppShell({ route, archive, children }: AppShellProps) {
         {children}
       </main>
 
+      {floatingDock}
       <DetailDrawer archive={archive} />
       <Lightbox />
       <ToastHost />

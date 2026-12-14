@@ -1,10 +1,12 @@
 import type { ArchiveDocument } from '@tidetrace/core';
 import { useEffect, useState } from 'react';
 import { AppShell } from '../components/AppShell';
-import { FeaturePlaceholder } from '../components/FeaturePlaceholder';
 import { MobileGuidancePage } from '../components/MobileGuidancePage';
 import { SkyCanvas } from '../components/SkyCanvas';
 import { ToastHost } from '../components/ToastHost';
+import { AgentBotDock } from '../features/agent-bot/AgentBotDock';
+import { ArchivePage } from '../features/archive/ArchivePage';
+import { DeskPage } from '../features/desk/DeskPage';
 import { MemorialPage } from '../features/memorial/MemorialPage';
 import { PeoplePage } from '../features/people/PeoplePage';
 import { PersonDetailPage } from '../features/people/PersonDetailPage';
@@ -41,9 +43,11 @@ function renderActiveRoute(route: AppRoute, archive: ArchiveDocument) {
     case 'memorial':
       return <MemorialPage archive={archive} />;
     case 'desk':
+      return <DeskPage archive={archive} />;
     case 'archive':
+      return <ArchivePage archive={archive} />;
     default:
-      return <FeaturePlaceholder route={route} archive={archive} />;
+      return <TimelinePage archive={archive} />;
   }
 }
 
@@ -113,7 +117,11 @@ export function App() {
           <ToastHost />
         </>
       ) : (
-        <AppShell route={route} archive={archive}>
+        <AppShell
+          route={route}
+          archive={archive}
+          floatingDock={<AgentBotDock key={archive.archiveId} archive={archive} />}
+        >
           {renderActiveRoute(route, archive)}
         </AppShell>
       )}
